@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Solar System Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#020410;
+  font-family:'Exo 2',sans-serif;color:#E8EAF6;cursor:none}
+
+#cur{position:fixed;width:14px;height:14px;border:1.5px solid rgba(100,181,246,.85);
+  border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);
+  transition:width .2s,height .2s,background .2s;z-index:9999}
+#cur.h{width:28px;height:28px;background:rgba(100,181,246,.12)}
+#cdot{position:fixed;width:4px;height:4px;background:#64B5F6;border-radius:50%;
+  pointer-events:none;transform:translate(-50%,-50%);z-index:9999}
+
+#bgCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+
+#scene{position:fixed;inset:0;perspective:1000px;z-index:1;overflow:hidden}
+
+#ss{position:absolute;top:50%;left:50%;
+  transform-style:preserve-3d;
+  transform:translate(-50%,-50%) rotateX(22deg);
+  width:0;height:0}
+
+.oring{position:absolute;border-radius:50%;
+  border:.5px solid rgba(100,150,255,.11);
+  transform:translate(-50%,-50%);pointer-events:none}
+
+.planet{position:absolute;border-radius:50%;
+  transform:translate(-50%,-50%);
+  cursor:pointer;pointer-events:auto;z-index:5;
+  transition:filter .25s}
+.planet:hover{filter:brightness(1.5) drop-shadow(0 0 8px rgba(255,255,255,.4))}
+
+.plabel{position:absolute;top:calc(100% + 7px);left:50%;
+  transform:translateX(-50%);font-family:'Orbitron',monospace;
+  font-size:7.5px;font-weight:600;letter-spacing:1.6px;
+  color:rgba(200,220,255,.6);white-space:nowrap;pointer-events:none;
+  text-transform:uppercase}
+
+.sring{position:absolute;top:50%;left:50%;
+  width:72px;height:15px;border-radius:50%;
+  border:5px solid rgba(210,180,120,.5);
+  transform:translate(-50%,-50%) rotateX(8deg);pointer-events:none}
+
+#sun{position:absolute;width:80px;height:80px;border-radius:50%;
+  background:radial-gradient(circle at 38% 38%,#FFF9B0,#FFD700 38%,#FF8C00 72%,#FF4500);
+  transform:translate(-50%,-50%);cursor:pointer;z-index:10;
+  animation:sunPulse 4s ease-in-out infinite}
+@keyframes sunPulse{
+  0%,100%{box-shadow:0 0 28px 10px rgba(255,200,0,.55),0 0 75px 28px rgba(255,140,0,.28),0 0 130px 55px rgba(255,60,0,.13)}
+  50%{box-shadow:0 0 44px 18px rgba(255,210,0,.7),0 0 100px 44px rgba(255,140,0,.38),0 0 170px 75px rgba(255,60,0,.18)}
+}
+
+/* Fly overlay */
+#flyWrap{position:fixed;inset:0;z-index:200;pointer-events:none;overflow:hidden}
+#flyPlanet{position:absolute;border-radius:50%;opacity:0;
+  transition:width .95s cubic-bezier(.4,0,.15,1),
+             height .95s cubic-bezier(.4,0,.15,1),
+             top .95s cubic-bezier(.4,0,.15,1),
+             left .95s cubic-bezier(.4,0,.15,1),
+             opacity .3s ease}
+#ripple1,#ripple2{position:absolute;border-radius:50%;opacity:0;
+  border:2px solid rgba(255,255,255,.3);pointer-events:none}
+@keyframes rp{
+  0%{width:20px;height:20px;opacity:.8;transform:translate(-50%,-50%)}
+  100%{width:500px;height:500px;opacity:0;transform:translate(-50%,-50%)}
+}
+#flashEl{position:fixed;inset:0;background:#fff;opacity:0;
+  pointer-events:none;z-index:210;transition:opacity .12s}
+
+/* HUD */
+#hud{position:fixed;top:0;left:0;right:0;padding:1.1rem 2rem;
+  display:flex;justify-content:space-between;align-items:center;
+  z-index:50;background:linear-gradient(to bottom,rgba(2,4,16,.65),transparent);
+  pointer-events:none}
+#hudName{font-family:'Orbitron',monospace;font-size:1.05rem;font-weight:800;letter-spacing:3px}
+#hudRole{font-size:.7rem;color:#7986CB;letter-spacing:2px;text-transform:uppercase;margin-top:2px}
+#hudHint{font-size:.68rem;color:rgba(100,181,246,.6);letter-spacing:1.5px;
+  animation:blink 3s ease-in-out infinite;text-align:right}
+@keyframes blink{0%,100%{opacity:.45}50%{opacity:1}}
+
+/* Speed control */
+#spd{position:fixed;bottom:1.4rem;left:50%;transform:translateX(-50%);
+  z-index:50;display:flex;align-items:center;gap:12px;
+  background:rgba(6,10,32,.85);border:.5px solid rgba(100,181,246,.18);
+  border-radius:28px;padding:7px 18px;pointer-events:auto}
+#spd label{font-family:'Orbitron',monospace;font-size:7.5px;letter-spacing:2px;color:#7986CB}
+#spdSlider{-webkit-appearance:none;width:90px;height:3px;
+  background:rgba(100,181,246,.22);border-radius:2px;outline:none}
+#spdSlider::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;
+  border-radius:50%;background:#64B5F6;cursor:pointer;
+  box-shadow:0 0 6px rgba(100,181,246,.6)}
+
+/* Index dots */
+#pidx{position:fixed;right:1.4rem;top:50%;transform:translateY(-50%);
+  z-index:50;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+.idot{width:7px;height:7px;border-radius:50%;cursor:pointer;opacity:.42;
+  transition:transform .2s,opacity .2s}
+.idot:hover{transform:scale(1.8);opacity:1}
+
+/* Modal */
+#mOv{position:fixed;inset:0;background:rgba(2,4,16,.8);
+  backdrop-filter:blur(8px);z-index:300;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .3s}
+#mOv.on{opacity:1;pointer-events:auto}
+#mCard{background:rgba(6,10,32,.97);border:1px solid rgba(100,181,246,.22);
+  border-radius:20px;padding:2rem 2.4rem;max-width:520px;width:92%;
+  max-height:82vh;overflow-y:auto;position:relative;
+  transform:scale(.86) translateY(28px);
+  transition:transform .38s cubic-bezier(.34,1.56,.64,1)}
+#mOv.on #mCard{transform:scale(1) translateY(0)}
+#mCard::-webkit-scrollbar{width:3px}
+#mCard::-webkit-scrollbar-thumb{background:rgba(100,181,246,.3);border-radius:2px}
+.ml{font-family:'Orbitron',monospace;font-size:8.5px;font-weight:600;
+  letter-spacing:2.5px;text-transform:uppercase;color:#7986CB;
+  margin-bottom:.35rem;margin-top:1.1rem}
+.mt{font-family:'Orbitron',monospace;font-size:1.28rem;font-weight:800;
+  margin-bottom:.25rem;line-height:1.2}
+.ms{font-size:.8rem;color:#7986CB;letter-spacing:1px;margin-bottom:.9rem}
+.mb{font-size:.86rem;line-height:1.78;color:rgba(218,228,255,.84);margin-bottom:.4rem}
+.ai{display:flex;align-items:flex-start;gap:9px;margin-bottom:.62rem;
+  font-size:.83rem;color:rgba(218,228,255,.84);line-height:1.5}
+.ad{width:5px;height:5px;border-radius:50%;margin-top:7px;flex-shrink:0}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:.55rem}
+.tag{font-size:.7rem;padding:3px 9px;border-radius:18px;font-weight:500}
+#mX{position:absolute;top:1rem;right:1.2rem;background:none;border:none;
+  color:#7986CB;font-size:1.3rem;cursor:pointer;line-height:1;transition:color .2s}
+#mX:hover{color:#E8EAF6}
+.navBtn{background:none;border:.5px solid rgba(100,181,246,.22);color:#64B5F6;
+  border-radius:7px;padding:5px 13px;cursor:pointer;font-size:.75rem;
+  font-family:'Exo 2',sans-serif;transition:background .18s}
+.navBtn:hover{background:rgba(100,181,246,.09)}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cdot"></div>
+<canvas id="bgCanvas"></canvas>
+
+<div id="hud">
+  <div>
+    <div id="hudName">YOUR NAME</div>
+    <div id="hudRole">Software Developer · Designer · Creator</div>
+  </div>
+  <div id="hudHint">CLICK ANY PLANET TO EXPLORE</div>
+</div>
+
+<div id="scene">
+  <div id="ss"></div>
+</div>
+
+<div id="flyWrap">
+  <div id="flyPlanet"></div>
+  <div id="ripple1"></div>
+  <div id="ripple2"></div>
+</div>
+<div id="flashEl"></div>
+
+<div id="spd">
+  <label>ORBIT SPEED</label>
+  <input type="range" id="spdSlider" min="0.1" max="3" step="0.1" value="1">
+</div>
+<div id="pidx"></div>
+
+<div id="mOv">
+  <div id="mCard">
+    <button id="mX">✕</button>
+    <div id="mCont"></div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  CONSTANTS
+// ─────────────────────────────────────────────
+var YTILT = 0.38;          // orbit Y squish for 3D illusion
+var BELT_INNER = 358;
+var BELT_OUTER = 418;
+var speedMul   = 1;
+var isTraveling = false;
+
+// ─────────────────────────────────────────────
+//  CANVAS  (stars + asteroids)
+// ─────────────────────────────────────────────
+var bgCanvas = document.getElementById('bgCanvas');
+var bgCtx    = bgCanvas.getContext('2d');
+var cW, cH;
+
+function resizeCanvas(){
+  cW = bgCanvas.width  = window.innerWidth;
+  cH = bgCanvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+// Stars
+var stars = [];
+function buildStars(){
+  stars = [];
+  for(var i=0;i<340;i++){
+    stars.push({
+      x:Math.random()*cW, y:Math.random()*cH,
+      r:Math.random()*1.1+.18,
+      o:Math.random()*.55+.2,
+      tw:Math.random()*3+1.5
+    });
+  }
+}
+buildStars();
+
+// Asteroid belt rocks
+var beltRocks = [];
+function buildBelt(){
+  beltRocks = [];
+  for(var i=0;i<200;i++){
+    var radius = BELT_INNER + Math.random()*(BELT_OUTER - BELT_INNER);
+    beltRocks.push({
+      angle  : Math.random()*Math.PI*2,
+      speed  : (0.00035 + Math.random()*0.0005) * (Math.random()<.5?1:-1),
+      orbitR : radius,
+      sx     : 0.7 + Math.random()*1.6,
+      sy     : 0.5 + Math.random()*1.2,
+      rot    : Math.random()*Math.PI*2,
+      rotSpd : (Math.random()-.5)*.025,
+      bright : Math.random()*.5+.22,
+      ox     : (Math.random()-.5)*14,
+      oy     : (Math.random()-.5)*6
+    });
+  }
+}
+buildBelt();
+
+// Free-drifting asteroids
+var drifters = [];
+function buildDrifters(){
+  drifters = [];
+  for(var i=0;i<26;i++){
+    drifters.push({
+      x:Math.random()*cW, y:Math.random()*cH,
+      vx:(Math.random()-.5)*.38,
+      vy:(Math.random()-.5)*.22,
+      sx:Math.random()*2.4+.7,
+      sy:Math.random()*1.4+.4,
+      rot:Math.random()*Math.PI*2,
+      rotSpd:(Math.random()-.5)*.018,
+      bright:Math.random()*.38+.18
+    });
+  }
+}
+buildDrifters();
+
+var bgT = 0;
+
+function drawBg(){
+  bgCtx.clearRect(0,0,cW,cH);
+  bgT += 0.013;
+
+  // stars
+  for(var i=0;i<stars.length;i++){
+    var s = stars[i];
+    var a = s.o + Math.sin(bgT/s.tw)*.2;
+    bgCtx.beginPath();
+    bgCtx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    bgCtx.fillStyle = 'rgba(200,215,255,'+a+')';
+    bgCtx.fill();
+  }
+
+  // belt rocks
+  var cx = cW/2, cy = cH/2;
+  for(var i=0;i<beltRocks.length;i++){
+    var r = beltRocks[i];
+    r.angle += r.speed * speedMul;
+    r.rot   += r.rotSpd;
+    var rx = cx + Math.cos(r.angle)*r.orbitR + r.ox;
+    var ry = cy + Math.sin(r.angle)*r.orbitR*YTILT + r.oy;
+    bgCtx.save();
+    bgCtx.translate(rx, ry);
+    bgCtx.rotate(r.rot);
+    bgCtx.beginPath();
+    bgCtx.ellipse(0, 0, r.sx, r.sy, 0, 0, Math.PI*2);
+    bgCtx.fillStyle = 'rgba(185,170,145,'+r.bright+')';
+    bgCtx.fill();
+    bgCtx.restore();
+  }
+
+  // drifters
+  for(var i=0;i<drifters.length;i++){
+    var d = drifters[i];
+    d.x += d.vx; d.y += d.vy; d.rot += d.rotSpd;
+    if(d.x < -15) d.x = cW+15;
+    if(d.x > cW+15) d.x = -15;
+    if(d.y < -15) d.y = cH+15;
+    if(d.y > cH+15) d.y = -15;
+    bgCtx.save();
+    bgCtx.translate(d.x, d.y);
+    bgCtx.rotate(d.rot);
+    bgCtx.beginPath();
+    bgCtx.ellipse(0, 0, d.sx, d.sy, 0, 0, Math.PI*2);
+    bgCtx.fillStyle = 'rgba(175,160,135,'+d.bright+')';
+    bgCtx.fill();
+    bgCtx.restore();
+  }
+
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ─────────────────────────────────────────────
+//  PLANET DATA
+// ─────────────────────────────────────────────
+var PLANETS = [
+  {
+    name:'Mercury', sub:'ABOUT ME', size:14, orbitR:110, speed:4.1,
+    glow:'#B5A9A0', css:'radial-gradient(circle at 38% 38%,#D4CAC6,#B5A9A0 55%,#7A706C)',
+    data:{
+      heading:'Hello, Universe!',
+      desc:'I\'m [Your Name], a passionate developer and creative thinker who loves building beautiful, functional digital experiences.',
+      label1:'Location', val1:'Earth, Milky Way 🌍',
+      label2:'Status', val2:'Open to Opportunities',
+      items:['Full-stack developer with 6+ years of experience','Passionate about clean code and great UX','Open source contributor and tech writer','Coffee-powered problem solver ☕'],
+      tags:['Problem Solver','Creative','Team Player','Fast Learner'],
+      tc:'#B5A9A0', tb:'rgba(181,169,160,.15)'
+    }
+  },
+  {
+    name:'Venus', sub:'SKILLS', size:20, orbitR:170, speed:1.6,
+    glow:'#E8C56D', css:'radial-gradient(circle at 38% 38%,#F5E4A0,#E8C56D 55%,#C49A2A)',
+    data:{
+      heading:'Core Skills',
+      desc:'Technologies and tools I use to bring ideas to life every day.',
+      items:['Frontend: HTML5, CSS3, JavaScript ES2024, React, Vue, Tailwind CSS','Backend: Node.js, Python, Django, REST APIs, GraphQL, tRPC','Databases: PostgreSQL, MongoDB, Redis, Supabase, Firebase','DevOps: Docker, GitHub Actions, Vercel, AWS, CI/CD pipelines','Design: Figma, Adobe XD, Motion design, Accessibility (WCAG)'],
+      tags:['JavaScript','Python','React','Node.js','Docker','Figma'],
+      tc:'#E8C56D', tb:'rgba(232,197,109,.15)'
+    }
+  },
+  {
+    name:'Earth', sub:'EXPERIENCE', size:22, orbitR:235, speed:1.0,
+    glow:'#4A9ECA', css:'radial-gradient(circle at 38% 38%,#7ECEF4,#4A9ECA 45%,#2E7D32 70%,#1B5E20)',
+    data:{
+      heading:'Work Experience',
+      desc:'My professional journey building products that matter.',
+      items:['🚀 Senior Developer @ TechCorp (2022–Present) — Led 5-engineer team, shipped 3 major features for 100K+ users','💻 Full Stack Dev @ StartupXYZ (2020–2022) — Built SaaS platform from scratch, 10K paying users','🎨 Frontend Dev @ DigitalAgency (2018–2020) — Award-winning websites for Fortune 500 brands','📱 Junior Dev @ AppStudio (2017–2018) — Mobile-first web apps and API integrations'],
+      tags:['Leadership','Full Stack','SaaS','Agile','Remote'],
+      tc:'#4A9ECA', tb:'rgba(74,158,202,.15)'
+    }
+  },
+  {
+    name:'Mars', sub:'PROJECTS', size:17, orbitR:305, speed:.53,
+    glow:'#D4614A', css:'radial-gradient(circle at 38% 38%,#F08070,#D4614A 55%,#9C3D2A)',
+    data:{
+      heading:'Featured Projects',
+      desc:'Things I\'ve built that I\'m proud of.',
+      items:['🌌 Solar Portfolio — 3D interactive portfolio (you\'re in it!) — HTML/CSS/JS','📊 DataViz Pro — Real-time analytics dashboard — React + D3.js + WebSockets','🤖 AI Assistant — Contextual chatbot with memory — Python + GPT-4 API','🛒 ShopEngine — Full-stack e-commerce + Stripe payments — Next.js + Prisma','📱 HabitFlow — Mobile habit tracker — React Native, 2K+ downloads'],
+      tags:['React','Next.js','Python','Mobile','Open Source'],
+      tc:'#D4614A', tb:'rgba(212,97,74,.15)'
+    }
+  },
+  {
+    name:'Jupiter', sub:'EDUCATION', size:44, orbitR:460, speed:.084,
+    glow:'#D4A060', css:'radial-gradient(circle at 38% 38%,#EDD090,#D4A060 40%,#A0623A 65%,#C8844A 80%,#A0623A)',
+    data:{
+      heading:'Education',
+      desc:'Academic foundations and certifications that shaped my career.',
+      items:['🎓 B.Tech Computer Science — [Your University] (2013–2017) — GPA 8.8/10','📜 AWS Certified Solutions Architect — Professional (2022)','🏅 Google Professional Cloud Developer Certification (2021)','📚 Meta Frontend Developer Professional Certificate (2020)','🔬 Published 2 research papers on distributed systems & microservices'],
+      tags:['CS Degree','AWS','GCP','Meta Certified','Research'],
+      tc:'#D4A060', tb:'rgba(212,160,96,.15)'
+    }
+  },
+  {
+    name:'Saturn', sub:'GOALS', size:34, orbitR:580, speed:.034, hasRing:true,
+    glow:'#D4C090', css:'radial-gradient(circle at 38% 38%,#EED8A8,#D4C090 50%,#AA9868)',
+    data:{
+      heading:'Career Goals',
+      desc:'Where I\'m heading — near, mid, and long term vision.',
+      items:['🌟 Short-term: Become a tech lead at a product company building at scale','🚀 Mid-term: Launch my own SaaS product and grow to 1,000+ paying users','🌍 Long-term: Found a tech startup solving a meaningful real-world problem','📖 Ongoing: Contribute to open source, mentor junior developers daily','🎤 Community: Speak at major tech conferences, write technical articles'],
+      tags:['Tech Lead','Startup','Open Source','Mentor','Speaker'],
+      tc:'#D4C090', tb:'rgba(212,192,144,.15)'
+    }
+  },
+  {
+    name:'Uranus', sub:'ACHIEVEMENTS', size:28, orbitR:695, speed:.012,
+    glow:'#7FCDCD', css:'radial-gradient(circle at 38% 38%,#B2E8E8,#7FCDCD 55%,#4AAEAE)',
+    data:{
+      heading:'Achievements',
+      desc:'Milestones that mark the highs of my journey.',
+      items:['🥇 1st Place — National Hackathon 2023 (500+ participants)','⭐ 2.4K GitHub stars across open source repositories','📰 Featured in TechCrunch & Dev.to — 50K+ combined article reads','🏆 Employee of the Year 2022 at TechCorp','🌐 Built products used by 50,000+ people worldwide','🎤 Speaker at React India Conference 2023'],
+      tags:['Hackathon','GitHub Stars','Press','Award','Speaker'],
+      tc:'#7FCDCD', tb:'rgba(127,205,205,.15)'
+    }
+  },
+  {
+    name:'Neptune', sub:'INTERESTS', size:26, orbitR:810, speed:.006,
+    glow:'#5B8EE6', css:'radial-gradient(circle at 38% 38%,#8CB4F8,#5B8EE6 55%,#2C4FAA)',
+    data:{
+      heading:'Interests & Hobbies',
+      desc:'What fuels my curiosity when I step away from the screen.',
+      items:['🎵 Music production — ambient electronic and lo-fi tracks','📷 Photography — urban nights and astrophotography','🧠 AI & ML research — reading papers on LLMs and generative models','✈️ Traveling — visited 18 countries, finding UX inspiration everywhere','🎮 Game design — learning Godot, exploring interactive storytelling','🌱 Sustainable tech — low-energy, accessible web apps'],
+      tags:['Music','Photography','AI Research','Travel','Game Design'],
+      tc:'#5B8EE6', tb:'rgba(91,142,230,.15)'
+    }
+  },
+  {
+    name:'Pluto', sub:'CONTACT', size:11, orbitR:930, speed:.004,
+    glow:'#BDA8CA', css:'radial-gradient(circle at 38% 38%,#D8C8E8,#BDA8CA 55%,#8B7898)',
+    data:{
+      heading:'Get In Touch',
+      desc:'Always open to interesting conversations, collaborations and opportunities!',
+      label1:'Response', val1:'Within 24 hours ⚡',
+      label2:'Timezone', val2:'IST (UTC +5:30)',
+      items:['📧 hello@yourwebsite.com','💼 linkedin.com/in/yourprofile','🐙 github.com/yourusername','🐦 @yourhandle on X / Twitter','🌐 yourwebsite.com'],
+      tags:['Available','Freelance OK','Full-time OK','Remote'],
+      tc:'#BDA8CA', tb:'rgba(189,168,202,.15)'
+    }
+  }
+];
+
+// ─────────────────────────────────────────────
+//  BUILD DOM
+// ─────────────────────────────────────────────
+var ss   = document.getElementById('ss');
+var pidx = document.getElementById('pidx');
+var angles = [];
+for(var i=0;i<PLANETS.length;i++){
+  angles.push(Math.random()*Math.PI*2);
+}
+
+// Build orbit rings and planets
+for(var i=0;i<PLANETS.length;i++){
+  (function(idx){
+    var p = PLANETS[idx];
+
+    // orbit ring
+    var or = document.createElement('div');
+    or.className = 'oring';
+    or.style.width  = (p.orbitR*2) + 'px';
+    or.style.height = (p.orbitR*2*YTILT) + 'px';
+    ss.appendChild(or);
+
+    // planet div
+    var el = document.createElement('div');
+    el.className = 'planet';
+    el.id = 'p'+idx;
+    el.style.width      = p.size + 'px';
+    el.style.height     = p.size + 'px';
+    el.style.background = p.css;
+    el.style.boxShadow  = '0 0 '+(p.size*.5)+'px '+(p.size*.22)+'px '+p.glow+'40';
+    el.style.color      = p.glow;
+
+    var lbl = document.createElement('div');
+    lbl.className = 'plabel';
+    lbl.textContent = p.name;
+    el.appendChild(lbl);
+
+    if(p.hasRing){
+      var sr = document.createElement('div');
+      sr.className = 'sring';
+      el.appendChild(sr);
+    }
+
+    el.addEventListener('click', function(){ flyTo(idx); });
+    ss.appendChild(el);
+
+    // index dot
+    var dot = document.createElement('div');
+    dot.className = 'idot';
+    dot.style.background = p.glow;
+    dot.title = p.name;
+    dot.addEventListener('click', function(){ flyTo(idx); });
+    pidx.appendChild(dot);
+  })(i);
+}
+
+// Sun
+var sunEl = document.createElement('div');
+sunEl.id = 'sun';
+sunEl.addEventListener('click', function(){ openModal(-1); });
+ss.appendChild(sunEl);
+
+// ─────────────────────────────────────────────
+//  ORBIT LOOP
+// ─────────────────────────────────────────────
+var lastT = performance.now();
+
+function orbitLoop(now){
+  var dt = Math.min((now - lastT)/1000, .05);
+  lastT = now;
+
+  if(!isTraveling){
+    for(var i=0;i<PLANETS.length;i++){
+      var p  = PLANETS[i];
+      angles[i] += p.speed * .008 * speedMul;
+      var x  = Math.cos(angles[i]) * p.orbitR;
+      var y  = Math.sin(angles[i]) * p.orbitR * YTILT;
+      var el = document.getElementById('p'+i);
+      if(!el) continue;
+      el.style.left   = x + 'px';
+      el.style.top    = y + 'px';
+      el.style.zIndex = Math.round(y + 1000);
+      if(!el.matches(':hover')){
+        var sc = .86 + (y/(p.orbitR*YTILT)+1)*.07;
+        el.style.transform = 'translate(-50%,-50%) scale('+sc+')';
+      }
+    }
+  }
+  requestAnimationFrame(orbitLoop);
+}
+requestAnimationFrame(orbitLoop);
+
+document.getElementById('spdSlider').addEventListener('input', function(e){
+  speedMul = parseFloat(e.target.value);
+});
+
+// ─────────────────────────────────────────────
+//  FLY-TO ANIMATION
+// ─────────────────────────────────────────────
+var flyPlanetEl = document.getElementById('flyPlanet');
+var rip1        = document.getElementById('ripple1');
+var rip2        = document.getElementById('ripple2');
+var flashEl     = document.getElementById('flashEl');
+
+function flyTo(idx){
+  if(isTraveling) return;
+  isTraveling = true;
+
+  var p    = PLANETS[idx];
+  var domEl = document.getElementById('p'+idx);
+  var rect  = domEl.getBoundingClientRect();
+  var cx    = rect.left + rect.width/2;
+  var cy    = rect.top  + rect.height/2;
+
+  // Teleport fly-planet on top of real planet
+  flyPlanetEl.style.transition = 'none';
+  flyPlanetEl.style.background  = p.css;
+  flyPlanetEl.style.boxShadow   = '0 0 '+(rect.width*.7)+'px '+(rect.width*.35)+'px '+p.glow+'77';
+  flyPlanetEl.style.width   = rect.width  + 'px';
+  flyPlanetEl.style.height  = rect.height + 'px';
+  flyPlanetEl.style.top     = rect.top    + 'px';
+  flyPlanetEl.style.left    = rect.left   + 'px';
+  flyPlanetEl.style.opacity = '1';
+
+  // Hide real planet
+  domEl.style.opacity = '0';
+
+  // Position ripples at planet center
+  function setRipple(el){
+    el.style.animation = 'none';
+    el.style.borderColor = p.glow+'77';
+    el.style.width  = '8px';
+    el.style.height = '8px';
+    el.style.left   = cx + 'px';
+    el.style.top    = cy + 'px';
+    el.style.transform = 'translate(-50%,-50%)';
+  }
+  setRipple(rip1); setRipple(rip2);
+
+  // Next frame: start fly animation
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      flyPlanetEl.style.transition =
+        'width .95s cubic-bezier(.4,0,.15,1),' +
+        'height .95s cubic-bezier(.4,0,.15,1),' +
+        'top .95s cubic-bezier(.4,0,.15,1),' +
+        'left .95s cubic-bezier(.4,0,.15,1),' +
+        'box-shadow .6s ease,' +
+        'opacity .3s ease';
+
+      var big = Math.max(cW, cH) * 2.8;
+      flyPlanetEl.style.width  = big + 'px';
+      flyPlanetEl.style.height = big + 'px';
+      flyPlanetEl.style.top    = (cH/2 - big/2) + 'px';
+      flyPlanetEl.style.left   = (cW/2 - big/2) + 'px';
+      flyPlanetEl.style.boxShadow = '0 0 '+(big*.15)+'px '+(big*.08)+'px '+p.glow+'33';
+
+      // Ripple waves
+      setTimeout(function(){
+        rip1.style.animation = 'rp .9s ease-out forwards';
+      }, 60);
+      setTimeout(function(){
+        rip2.style.animation = 'rp 1s ease-out .18s forwards';
+      }, 60);
+    });
+  });
+
+  // Flash + open modal
+  setTimeout(function(){
+    flashEl.style.transition = 'opacity .12s ease';
+    flashEl.style.opacity = '1';
+    setTimeout(function(){
+      flashEl.style.opacity = '0';
+      openModal(idx);
+
+      // Reset everything
+      flyPlanetEl.style.transition = 'none';
+      flyPlanetEl.style.opacity = '0';
+      rip1.style.animation = 'none';
+      rip2.style.animation = 'none';
+      domEl.style.opacity = '1';
+      isTraveling = false;
+    }, 220);
+  }, 860);
+}
+
+// ─────────────────────────────────────────────
+//  MODAL
+// ─────────────────────────────────────────────
+var mOv   = document.getElementById('mOv');
+var mCard = document.getElementById('mCard');
+var mCont = document.getElementById('mCont');
+
+function openModal(idx){
+  var html = '';
+  if(idx === -1){
+    html = '<div style="text-align:center">' +
+      '<div style="width:52px;height:52px;border-radius:50%;margin:0 auto 1rem;' +
+        'background:radial-gradient(circle at 38% 38%,#FFF9B0,#FFD700 38%,#FF4500);' +
+        'box-shadow:0 0 22px 8px rgba(255,200,0,.4)"></div>' +
+      '<div class="mt" style="color:#FFD700">Welcome to My Universe</div>' +
+      '<div class="ms">PORTFOLIO NAVIGATION GUIDE</div>' +
+      '<div class="mb">Click any orbiting planet to zoom in and explore that section. Use the speed slider to adjust orbit speed.</div>' +
+      '<div style="margin-top:1.1rem;display:grid;grid-template-columns:1fr 1fr;gap:7px">';
+    for(var i=0;i<PLANETS.length;i++){
+      (function(ii){
+        var p = PLANETS[ii];
+        html += '<div style="background:rgba(255,255,255,.04);border:.5px solid rgba(255,255,255,.08);' +
+          'border-radius:9px;padding:7px 11px;cursor:pointer;transition:background .18s" ' +
+          'onmouseover="this.style.background=\'rgba(255,255,255,.09)\'" ' +
+          'onmouseout="this.style.background=\'rgba(255,255,255,.04)\'" ' +
+          'onclick="closeModal();setTimeout(function(){flyTo('+ii+')},180)">' +
+          '<span style="color:'+p.glow+';font-weight:600;font-size:.78rem">'+p.name+'</span>' +
+          '<span style="color:#7986CB;font-size:.7rem;margin-left:5px">'+p.sub+'</span>' +
+          '</div>';
+      })(i);
+    }
+    html += '</div></div>';
+  } else {
+    var p  = PLANETS[idx];
+    var d  = p.data;
+    var pr = (idx-1+PLANETS.length)%PLANETS.length;
+    var nx = (idx+1)%PLANETS.length;
+
+    html = '<div style="width:42px;height:42px;border-radius:50%;background:'+p.css+';' +
+      'box-shadow:0 0 16px 5px '+p.glow+'55;margin-bottom:.75rem"></div>' +
+      '<div class="ml">'+p.sub+'</div>' +
+      '<div class="mt" style="color:'+p.glow+'">'+d.heading+'</div>' +
+      '<div class="ms">'+p.name.toUpperCase()+' · SECTION '+(idx+1)+' OF 9</div>' +
+      '<div class="mb">'+d.desc+'</div>' +
+      '<div class="ml">KEY POINTS</div>';
+
+    for(var i=0;i<d.items.length;i++){
+      html += '<div class="ai"><div class="ad" style="background:'+p.glow+'"></div><span>'+d.items[i]+'</span></div>';
+    }
+
+    if(d.label1){
+      html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:.9rem">' +
+        '<div style="background:rgba(255,255,255,.04);border:.5px solid rgba(255,255,255,.07);border-radius:9px;padding:9px 11px">' +
+          '<div class="ml" style="margin-top:0">'+d.label1+'</div>' +
+          '<div style="font-size:.8rem;color:'+p.glow+'">'+d.val1+'</div>' +
+        '</div>' +
+        '<div style="background:rgba(255,255,255,.04);border:.5px solid rgba(255,255,255,.07);border-radius:9px;padding:9px 11px">' +
+          '<div class="ml" style="margin-top:0">'+d.label2+'</div>' +
+          '<div style="font-size:.8rem;color:'+p.glow+'">'+d.val2+'</div>' +
+        '</div>' +
+        '</div>';
+    }
+
+    html += '<div class="ml">TAGS</div><div class="tags">';
+    for(var i=0;i<d.tags.length;i++){
+      html += '<span class="tag" style="background:'+d.tb+';color:'+d.tc+';border:.5px solid '+d.tc+'44">'+d.tags[i]+'</span>';
+    }
+    html += '</div>';
+
+    html += '<div style="display:flex;justify-content:space-between;margin-top:1.4rem;' +
+      'padding-top:.9rem;border-top:.5px solid rgba(100,181,246,.1)">' +
+      '<button class="navBtn" onclick="closeModal();setTimeout(function(){flyTo('+pr+')},180)">← '+PLANETS[pr].name+'</button>' +
+      '<button class="navBtn" onclick="closeModal();setTimeout(function(){flyTo('+nx+')},180)">'+PLANETS[nx].name+' →</button>' +
+      '</div>';
+  }
+
+  mCont.innerHTML = html;
+  mCard.scrollTop = 0;
+  mOv.classList.add('on');
+}
+
+function closeModal(){
+  mOv.classList.remove('on');
+}
+
+document.getElementById('mX').addEventListener('click', closeModal);
+mOv.addEventListener('click', function(e){ if(e.target===mOv) closeModal(); });
+document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeModal(); });
+
+// ─────────────────────────────────────────────
+//  CURSOR
+// ─────────────────────────────────────────────
+var curEl  = document.getElementById('cur');
+var cdotEl = document.getElementById('cdot');
+document.addEventListener('mousemove', function(e){
+  curEl.style.left  = e.clientX+'px'; curEl.style.top  = e.clientY+'px';
+  cdotEl.style.left = e.clientX+'px'; cdotEl.style.top = e.clientY+'px';
+});
+document.addEventListener('mouseover', function(e){
+  var over = !!(e.target.closest && e.target.closest('.planet,.idot,#mX,#sun,.navBtn'));
+  curEl.classList.toggle('h', over);
+});
+</script>
+</body>
+</html>
