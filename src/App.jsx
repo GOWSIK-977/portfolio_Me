@@ -15,7 +15,7 @@ export default function App() {
     name: 'Sun',
     glow: '#FFC800',
     css: 'radial-gradient(circle at 35% 35%, #FFF9B0, #FFD700 35%, #FF4500)',
-    modelSrc: '/models/sun/scene.gltf',
+    modelSrc: '/models/sun/Sun_Animated.glb',
     modelScale: 0.85,
     cameraOrbit: '0deg 78deg 1.1m',
     fieldOfView: '45deg',
@@ -378,6 +378,7 @@ export default function App() {
                         src={item.modelSrc}
                         alt={item.name}
                         auto-rotate
+                        autoplay
                         camera-controls
                         disable-zoom
                         interaction-prompt="none"

@@ -165,6 +165,7 @@ export default function Planet({
             src={effectiveModelSrc}
             alt={name}
             auto-rotate
+            autoplay
             auto-rotate-delay="0"
             camera-controls
             disable-zoom

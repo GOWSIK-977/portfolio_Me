@@ -27,9 +27,10 @@ export default function Sun({ onClick, isDimmed }) {
         title="Open Guide"
       >
         <model-viewer
-          src="/models/sun/scene.gltf"
+          src="/models/sun/Sun_Animated.glb"
           alt="Sun"
           auto-rotate
+          autoplay
           camera-controls
           disable-zoom
           exposure="1"
