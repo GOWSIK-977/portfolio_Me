@@ -277,31 +277,37 @@ export const PLANETS = [
       desc: 'Recognitions across national-level paper presentations, hackathons, and technical events.',
       achievements: [
         {
+          icon: '🥇',
           badge: '1ST PRIZE · OCT 2025',
           title: "EKNA'25 National Level Techno Cultural Fest",
           detail: '1st Prize in Paper Presentation at Anna University Regional Campus, Coimbatore.',
         },
         {
+          icon: '🚀',
           badge: 'SIH 2025 · 600+ TEAMS',
           title: 'Smart India Hackathon 2025',
           detail: 'Participated at the college level among 600+ competing teams with CivicConnect.',
         },
         {
+          icon: '⚡',
           badge: 'HACKATHON · JAN 2026',
           title: 'BALANCE-BYTES 7H Hackathon',
           detail: 'Built rapid prototype solutions at Kongu Engineering College.',
         },
         {
+          icon: '💡',
           badge: 'HACKATHON · DEC 2025',
           title: 'Madathon 8H Hackathon',
           detail: '8-hour intensive engineering sprint at Kongu Engineering College.',
         },
         {
+          icon: '🎤',
           badge: 'TECHNICAL · MAR 2026',
           title: 'Technical Paper & Project Events',
           detail: 'Presented at Government College of Engineering, Salem.',
         },
         {
+          icon: '⌨️',
           badge: 'FIRST CLASS · AUG 2023',
           title: 'Typewriting English Senior',
           detail: 'Certified First Class by the Government of Tamil Nadu.',

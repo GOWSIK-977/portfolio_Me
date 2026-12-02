@@ -20,7 +20,7 @@ const SKILL_NODES = [
 
 const FILTERS = ['All', 'Languages', 'Frontend', 'Backend & DB', 'Tools'];
 
-export default function SkillsArsenal({ modelSrc, modelBoxRef, modelViewerRef }) {
+export default function SkillsArsenal({ modelSrc, modelBoxRef, modelViewerRef, eyebrow = '03 — SKILLS', planetName = 'Mars' }) {
   const [activeFilter, setActiveFilter] = useState('All');
   const [hoveredSkill, setHoveredSkill] = useState(null);
 
@@ -31,7 +31,7 @@ export default function SkillsArsenal({ modelSrc, modelBoxRef, modelViewerRef })
 
   return (
     <div className="arsenal-wrap">
-      <div className="section-eyebrow centered">02 — SKILLS</div>
+      <div className="section-eyebrow centered">{eyebrow}</div>
       <h2 className="section-display centered">
         My <span className="accent-cyan">Arsenal</span>
       </h2>
@@ -65,7 +65,7 @@ export default function SkillsArsenal({ modelSrc, modelBoxRef, modelViewerRef })
             <model-viewer
               ref={modelViewerRef}
               src={modelSrc}
-              alt="Venus — Technical Skills"
+              alt={`${planetName} — Technical Skills`}
               loading="eager"
               reveal="auto"
               auto-rotate

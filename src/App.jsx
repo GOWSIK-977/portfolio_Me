@@ -6,21 +6,21 @@ import SkillsArsenal from './components/SkillsArsenal';
 import ResumeModal from './components/ResumeModal';
 import { preloadAllModels } from './utils/modelPreloader';
 
-// Order of sections across the 10 3D models:
-// 0: Sun (Hero), 1: Mercury (01 About - Img1), 2: Venus (02 Skills - Img2),
-// 3: Mars (03 Projects - Img3), 4: Earth (04 Live LeetCode), 5: Jupiter (05 Education),
-// 6: Saturn (06 Certifications), 7: Uranus (07 Achievements - Img4),
-// 8: Neptune (08 Interests & Soft Skills), 9: Pluto Astronaut (09 Contact Floating Astronaut)
+// Planet positions 0..9 remain fixed; content order follows user layout:
+// 0: Sun (About), 1: Mercury (Exploring the Cosmos), 2: Venus (Academic Orbit),
+// 3: Mars (Skills - My Arsenal), 4: Earth (Projects), 5: Jupiter (Live LeetCode),
+// 6: Saturn (Verified Training), 7: Uranus (Galactic Milestones),
+// 8: Neptune (Focus & Soft Skills), 9: Pluto Astronaut (Contact Us)
 const ORDERED_MODELS = [
-  { key: 'sun', navLabel: 'Home', data: SUN_PROFILE },
-  { key: 'mercury', navLabel: 'About', data: PLANETS[0] },
-  { key: 'venus', navLabel: 'Skills', data: PLANETS[1] },
-  { key: 'mars', navLabel: 'Projects', data: PLANETS[3] },
-  { key: 'earth', navLabel: 'LeetCode', data: PLANETS[2] },
-  { key: 'jupiter', navLabel: 'Education', data: PLANETS[4] },
-  { key: 'saturn', navLabel: 'Certs', data: PLANETS[5] },
-  { key: 'uranus', navLabel: 'Honors', data: PLANETS[6] },
-  { key: 'neptune', navLabel: 'Interests', data: PLANETS[7] },
+  { key: 'sun', navLabel: 'About', data: SUN_PROFILE },
+  { key: 'mercury', navLabel: 'Cosmos', data: PLANETS[0] },
+  { key: 'venus', navLabel: 'Education', data: PLANETS[1] },
+  { key: 'mars', navLabel: 'Skills', data: PLANETS[3] },
+  { key: 'earth', navLabel: 'Projects', data: PLANETS[2] },
+  { key: 'jupiter', navLabel: 'LeetCode', data: PLANETS[4] },
+  { key: 'saturn', navLabel: 'Training', data: PLANETS[5] },
+  { key: 'uranus', navLabel: 'Milestones', data: PLANETS[6] },
+  { key: 'neptune', navLabel: 'Focus', data: PLANETS[7] },
   { key: 'pluto', navLabel: 'Contact', data: PLANETS[8] },
 ];
 
@@ -184,8 +184,8 @@ export default function App() {
         const rel = smoothedRel[i];
         const key = ORDERED_MODELS[i].key;
 
-        // Skills center Venus stays centered inside the orbital ring while pulsing/rotating
-        if (key === 'venus') {
+        // Skills center Mars stays centered inside the orbital ring while pulsing/rotating
+        if (key === 'mars') {
           const ringScale = 1.04 - Math.min(Math.abs(rel), 1) * 0.12;
           boxEl.style.transform = `scale(${ringScale.toFixed(3)})`;
         } else {
@@ -205,7 +205,7 @@ export default function App() {
           const polar = 82 + Math.sin(rel * 1.4) * 14;
           if (prevAzimuth[i] === null || Math.abs(az - prevAzimuth[i]) > 0.25) {
             prevAzimuth[i] = az;
-            const dist = key === 'pluto' ? '3.4m' : key === 'venus' ? '3.9m' : '4.3m';
+            const dist = key === 'pluto' ? '3.4m' : key === 'mars' ? '3.9m' : '4.3m';
             mvEl.setAttribute('camera-orbit', `${az.toFixed(1)}deg ${polar.toFixed(1)}deg ${dist}`);
           }
         }
@@ -441,14 +441,56 @@ export default function App() {
       color: #19E2C8;
     }
 
-    /* Frosted Ocean-Cosmos Glass Card (Image 1 & 3 aesthetic) */
+    /* Luminous Frosted Glass Card with Rim, Top Light Beam & Backlight */
     .glass-panel {
-      background: rgba(6, 20, 36, 0.74);
-      border: 1px solid rgba(25, 226, 200, 0.16);
-      border-radius: 18px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(145deg, rgba(12, 34, 62, 0.86) 0%, rgba(6, 18, 36, 0.9) 100%);
+      border: 1px solid rgba(45, 232, 208, 0.4);
+      border-radius: 20px;
       padding: 1.75rem 1.85rem;
-      backdrop-filter: blur(16px);
-      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(18px);
+      box-shadow:
+        inset 0 1px 1px rgba(185, 255, 246, 0.45),
+        inset 0 0 28px rgba(25, 226, 200, 0.1),
+        0 0 42px rgba(25, 226, 200, 0.2),
+        0 0 84px rgba(74, 158, 202, 0.12),
+        0 22px 58px rgba(0, 0, 0, 0.5);
+      transition: border-color 0.28s ease, box-shadow 0.28s ease, transform 0.28s ease;
+    }
+    .glass-panel::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      background: radial-gradient(circle at 86% 8%, rgba(25, 226, 200, 0.26), transparent 46%),
+                  radial-gradient(circle at 12% 92%, rgba(91, 142, 230, 0.2), transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .glass-panel::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 12%;
+      right: 12%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(126, 239, 226, 0.9), transparent);
+      box-shadow: 0 0 14px rgba(25, 226, 200, 0.75);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .glass-panel > * {
+      position: relative;
+      z-index: 1;
+    }
+    .glass-panel:hover {
+      border-color: rgba(126, 239, 226, 0.72);
+      box-shadow:
+        inset 0 1px 1px rgba(205, 255, 248, 0.6),
+        inset 0 0 36px rgba(25, 226, 200, 0.14),
+        0 0 56px rgba(25, 226, 200, 0.32),
+        0 0 96px rgba(74, 158, 202, 0.18),
+        0 26px 64px rgba(0, 0, 0, 0.55);
     }
     .prose-copy {
       font-size: 0.96rem;
@@ -496,10 +538,17 @@ export default function App() {
     .about-stat-card {
       padding: 1rem 0.9rem;
       border-radius: 14px;
-      background: rgba(6, 20, 36, 0.74);
-      border: 1px solid rgba(25, 226, 200, 0.16);
+      background: linear-gradient(160deg, rgba(10, 28, 52, 0.8), rgba(6, 18, 34, 0.85));
+      border: 1px solid rgba(25, 226, 200, 0.24);
       text-align: center;
       backdrop-filter: blur(12px);
+      box-shadow: inset 0 1px 0 rgba(126, 239, 226, 0.24), 0 0 24px rgba(25, 226, 200, 0.09);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .about-stat-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(25, 226, 200, 0.5);
+      box-shadow: inset 0 1px 0 rgba(126, 239, 226, 0.38), 0 0 30px rgba(25, 226, 200, 0.18);
     }
     .about-stat-num {
       display: flex;
@@ -520,8 +569,9 @@ export default function App() {
       text-transform: uppercase;
     }
 
-    /* 3D Model Container */
+    /* 3D Model Container with Ambient Cosmic Lighting */
     .model-stage {
+      position: relative;
       flex: 1;
       min-width: 0;
       display: flex;
@@ -529,6 +579,16 @@ export default function App() {
       justify-content: center;
       min-height: 410px;
       perspective: 900px;
+    }
+    .model-stage::before {
+      content: '';
+      position: absolute;
+      width: 310px;
+      height: 310px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(25, 226, 200, 0.16) 0%, rgba(91, 142, 230, 0.08) 45%, transparent 72%);
+      filter: blur(22px);
+      pointer-events: none;
     }
     .model-box {
       width: 100%;
@@ -540,7 +600,7 @@ export default function App() {
       width: 100%;
       height: 100%;
       background: transparent;
-      filter: brightness(1.26) contrast(1.08);
+      filter: brightness(1.32) contrast(1.1) drop-shadow(0 0 26px rgba(126, 239, 226, 0.22));
     }
 
     /* Image 2: Circular Orbital Skills Arsenal */
@@ -763,9 +823,16 @@ export default function App() {
     }
     .clean-item-card {
       padding: 1rem 1.15rem;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(25, 226, 200, 0.16);
+      border-radius: 13px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.045), rgba(25, 226, 200, 0.03));
+      border: 1px solid rgba(25, 226, 200, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.22);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .clean-item-card:hover {
+      transform: translateX(4px);
+      border-color: rgba(25, 226, 200, 0.48);
+      box-shadow: inset 0 1px 0 rgba(126, 239, 226, 0.25), 0 0 22px rgba(25, 226, 200, 0.14);
     }
     .clean-item-top {
       display: flex;
@@ -850,30 +917,34 @@ export default function App() {
     }
     .holo-trophy-card {
       width: 100%;
-      max-width: 480px;
-      padding: 1.5rem 1.65rem;
-      border-radius: 20px;
-      background: radial-gradient(circle at top right, rgba(25, 226, 200, 0.12), rgba(6, 20, 38, 0.86));
-      border: 1px solid rgba(127, 205, 205, 0.4);
-      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), 0 0 28px rgba(127, 205, 205, 0.14);
-      backdrop-filter: blur(14px);
+      max-width: 500px;
+      padding: 1.55rem 1.75rem;
+      border-radius: 22px;
+      background: radial-gradient(circle at top right, rgba(25, 226, 200, 0.2), rgba(6, 20, 42, 0.9) 62%);
+      border: 1px solid rgba(126, 239, 226, 0.48);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 18px 52px rgba(0, 0, 0, 0.5),
+        0 0 38px rgba(25, 226, 200, 0.22);
+      backdrop-filter: blur(16px);
       animation: zeroGFloat 5s ease-in-out infinite;
     }
     .holo-top {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 0.7rem;
-      margin-bottom: 0.65rem;
+      margin-bottom: 0.75rem;
     }
     .holo-pill {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.64rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.7rem;
       font-weight: 700;
-      letter-spacing: 0.1em;
-      color: #F472B6;
-      background: rgba(244, 114, 182, 0.14);
-      border: 1px solid rgba(244, 114, 182, 0.35);
-      padding: 4px 10px;
+      letter-spacing: 0.12em;
+      color: #7CEFE2;
+      background: rgba(25, 226, 200, 0.14);
+      border: 1px solid rgba(25, 226, 200, 0.42);
+      padding: 4px 11px;
       border-radius: 999px;
     }
     .holo-body {
@@ -881,22 +952,36 @@ export default function App() {
       align-items: flex-start;
       gap: 1rem;
     }
-    .holo-icon {
-      font-size: 2.1rem;
-      line-height: 1;
-      filter: drop-shadow(0 0 12px rgba(244, 114, 182, 0.55));
+    .holo-icon-badge {
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      background: linear-gradient(135deg, rgba(25, 226, 200, 0.22), rgba(91, 142, 230, 0.22));
+      border: 1px solid rgba(126, 239, 226, 0.45);
+      box-shadow: 0 0 20px rgba(25, 226, 200, 0.25);
+    }
+    .milestone-heading {
+      font-family: 'Syne', sans-serif;
+      letter-spacing: -0.01em;
     }
     .holo-title {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 1.12rem;
+      font-family: 'Syne', sans-serif;
+      font-size: 1.24rem;
       font-weight: 800;
       color: #FFFFFF;
       margin-bottom: 0.35rem;
+      line-height: 1.25;
     }
     .holo-desc {
-      font-size: 0.88rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.92rem;
       line-height: 1.55;
-      color: rgba(226, 238, 248, 0.82);
+      color: rgba(226, 240, 250, 0.88);
     }
     .uranus-cradle {
       width: 240px;
@@ -985,8 +1070,9 @@ export default function App() {
     .contact-chip {
       padding: 0.75rem 0.9rem;
       border-radius: 10px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(189, 168, 202, 0.22);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.04), rgba(189, 168, 202, 0.06));
+      border: 1px solid rgba(189, 168, 202, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 18px rgba(189, 168, 202, 0.08);
     }
     .contact-chip-label {
       font-family: 'Orbitron', sans-serif;
@@ -1715,39 +1801,127 @@ export default function App() {
               </div>
             </section>
 
-            {/* 02: SKILLS — VENUS (Image 2 Circular Orbital Ring + Filters) */}
+            {/* 02: ACADEMIC ORBIT (EDUCATION) — VENUS */}
             <section
               ref={(el) => {
                 rowRefs.current[2] = el;
               }}
-              className="skills-section"
+              className="section-row"
             >
-              <SkillsArsenal
-                modelSrc={allItems[2].modelSrc}
-                modelBoxRef={(el) => {
-                  modelBoxRefs.current[2] = el;
-                }}
-                modelViewerRef={(el) => {
-                  modelViewerRefs.current[2] = el;
-                }}
-              />
+              <div className="section-col">
+                <div className="section-eyebrow">02 — EDUCATION</div>
+                <h2 className="section-display">
+                  Academic <span className="accent-cyan">Orbit</span>
+                </h2>
+                <div className="glass-panel">
+                  <div className="clean-list">
+                    {PLANETS[4].data.education.map((edu) => (
+                      <div key={`${edu.degree}-${edu.period}`} className="clean-item-card">
+                        <div className="clean-item-top">
+                          <span className="clean-item-title">{edu.degree}</span>
+                          <span className="clean-item-badge">{edu.period}</span>
+                        </div>
+                        <div className="clean-item-sub">
+                          {edu.institution} · <strong>{edu.score}</strong>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="model-stage">
+                <div
+                  ref={(el) => {
+                    modelBoxRefs.current[2] = el;
+                  }}
+                  className="model-box"
+                >
+                  <model-viewer
+                    ref={(el) => {
+                      modelViewerRefs.current[2] = el;
+                    }}
+                    src={allItems[2].modelSrc}
+                    alt="Venus"
+                    loading="eager"
+                    reveal="auto"
+                    auto-rotate
+                    autoplay
+                    camera-controls
+                    disable-zoom
+                    interaction-prompt="none"
+                    exposure="1.35"
+                    shadow-intensity="0"
+                    field-of-view="30deg"
+                    camera-orbit="0deg 85deg 4.3m"
+                  />
+                </div>
+              </div>
             </section>
 
-            {/* 03: PROJECTS — MARS (Image 3 Numbered Spotlight Style) */}
+            {/* 03: SKILLS — MARS (Orbital Ring + Filters) */}
             <section
               ref={(el) => {
                 rowRefs.current[3] = el;
               }}
+              className="skills-section"
+            >
+              <SkillsArsenal
+                eyebrow="03 — SKILLS"
+                planetName="Mars"
+                modelSrc={allItems[3].modelSrc}
+                modelBoxRef={(el) => {
+                  modelBoxRefs.current[3] = el;
+                }}
+                modelViewerRef={(el) => {
+                  modelViewerRefs.current[3] = el;
+                }}
+              />
+            </section>
+
+            {/* 04: PROJECTS (COSMIC BUILDS) — EARTH */}
+            <section
+              ref={(el) => {
+                rowRefs.current[4] = el;
+              }}
               className="projects-wrapper"
             >
               <div>
-                <div className="section-eyebrow centered">03 — PROJECTS</div>
+                <div className="section-eyebrow centered">04 — PROJECTS</div>
                 <h2 className="section-display centered">
                   Cosmic <span className="accent-cyan">Builds</span>
                 </h2>
               </div>
 
               <div className="section-row" style={{ minHeight: '420px', padding: 0 }}>
+                <div className="model-stage">
+                  <div
+                    ref={(el) => {
+                      modelBoxRefs.current[4] = el;
+                    }}
+                    className="model-box"
+                  >
+                    <model-viewer
+                      ref={(el) => {
+                        modelViewerRefs.current[4] = el;
+                      }}
+                      src={allItems[4].modelSrc}
+                      alt="Earth"
+                      loading="eager"
+                      reveal="auto"
+                      auto-rotate
+                      autoplay
+                      camera-controls
+                      disable-zoom
+                      interaction-prompt="none"
+                      exposure="1.3"
+                      shadow-intensity="0"
+                      field-of-view="30deg"
+                      camera-orbit="0deg 85deg 4.3m"
+                    />
+                  </div>
+                </div>
+
                 <div className="section-col">
                   <div className="glass-panel">
                     <div className="proj-number-row">
@@ -1791,84 +1965,10 @@ export default function App() {
                     </div>
                   </div>
                 </div>
-
-                <div className="model-stage">
-                  <div
-                    ref={(el) => {
-                      modelBoxRefs.current[3] = el;
-                    }}
-                    className="model-box"
-                  >
-                    <model-viewer
-                      ref={(el) => {
-                        modelViewerRefs.current[3] = el;
-                      }}
-                      src={allItems[3].modelSrc}
-                      alt="Mars"
-                      loading="eager"
-                      reveal="auto"
-                      auto-rotate
-                      autoplay
-                      camera-controls
-                      disable-zoom
-                      interaction-prompt="none"
-                      exposure="1.45"
-                      shadow-intensity="0"
-                      field-of-view="30deg"
-                      camera-orbit="0deg 85deg 4.3m"
-                    />
-                  </div>
-                </div>
               </div>
             </section>
 
-            {/* 04: LIVE LEETCODE — EARTH */}
-            <section
-              ref={(el) => {
-                rowRefs.current[4] = el;
-              }}
-              className="section-row"
-            >
-              <div className="model-stage">
-                <div
-                  ref={(el) => {
-                    modelBoxRefs.current[4] = el;
-                  }}
-                  className="model-box"
-                >
-                  <model-viewer
-                    ref={(el) => {
-                      modelViewerRefs.current[4] = el;
-                    }}
-                    src={allItems[4].modelSrc}
-                    alt="Earth"
-                    loading="eager"
-                    reveal="auto"
-                    auto-rotate
-                    autoplay
-                    camera-controls
-                    disable-zoom
-                    interaction-prompt="none"
-                    exposure="1.3"
-                    shadow-intensity="0"
-                    field-of-view="30deg"
-                    camera-orbit="0deg 85deg 4.3m"
-                  />
-                </div>
-              </div>
-
-              <div className="section-col">
-                <div className="section-eyebrow">04 — PROBLEM SOLVING</div>
-                <h2 className="section-display">
-                  Live <span className="accent-cyan">LeetCode</span>
-                </h2>
-                <div className="glass-panel lc-panel">
-                  <LiveLeetCode username={PROFILE.leetcodeUsername} />
-                </div>
-              </div>
-            </section>
-
-            {/* 05: EDUCATION — JUPITER */}
+            {/* 05: LIVE LEETCODE — JUPITER */}
             <section
               ref={(el) => {
                 rowRefs.current[5] = el;
@@ -1876,24 +1976,12 @@ export default function App() {
               className="section-row"
             >
               <div className="section-col">
-                <div className="section-eyebrow">05 — EDUCATION</div>
+                <div className="section-eyebrow">05 — PROBLEM SOLVING</div>
                 <h2 className="section-display">
-                  Academic <span className="accent-cyan">Orbit</span>
+                  Live <span className="accent-cyan">LeetCode</span>
                 </h2>
-                <div className="glass-panel">
-                  <div className="clean-list">
-                    {PLANETS[4].data.education.map((edu) => (
-                      <div key={`${edu.degree}-${edu.period}`} className="clean-item-card">
-                        <div className="clean-item-top">
-                          <span className="clean-item-title">{edu.degree}</span>
-                          <span className="clean-item-badge">{edu.period}</span>
-                        </div>
-                        <div className="clean-item-sub">
-                          {edu.institution} · <strong>{edu.score}</strong>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                <div className="glass-panel lc-panel">
+                  <LiveLeetCode username={PROFILE.leetcodeUsername} />
                 </div>
               </div>
 
@@ -1926,7 +2014,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* 06: CERTIFICATIONS — SATURN */}
+            {/* 06: VERIFIED TRAINING (CERTIFICATIONS) — SATURN */}
             <section
               ref={(el) => {
                 rowRefs.current[6] = el;
@@ -1984,16 +2072,16 @@ export default function App() {
               </div>
             </section>
 
-            {/* 07: ACHIEVEMENTS — URANUS (Image 4 Inspired, Original Cosmic Beacon Edition) */}
+            {/* 07: GALACTIC MILESTONES (ACHIEVEMENTS) — URANUS */}
             <section
               ref={(el) => {
                 rowRefs.current[7] = el;
               }}
               className="honors-stage"
             >
-              <div className="section-eyebrow centered">07 — ACHIEVEMENTS</div>
-              <h2 className="section-display centered">
-                Treasures of the <span className="accent-cyan">Cosmos</span>
+              <div className="section-eyebrow centered">07 — MILESTONES</div>
+              <h2 className="section-display centered milestone-heading">
+                Galactic <span className="accent-cyan">Milestones</span>
               </h2>
 
               <div className="cosmos-pedestal-grid">
@@ -2007,8 +2095,8 @@ export default function App() {
                       <span className="holo-pill">{activeAchievement.badge}</span>
                     </div>
                     <div className="holo-body">
-                      <span className="holo-icon" aria-hidden="true">
-                        🏆
+                      <span className="holo-icon-badge" aria-hidden="true">
+                        {activeAchievement.icon || '✦'}
                       </span>
                       <div>
                         <div className="holo-title">{activeAchievement.title}</div>
@@ -2047,7 +2135,7 @@ export default function App() {
                     <button
                       type="button"
                       className="page-arrow"
-                      aria-label="Previous achievement"
+                      aria-label="Previous milestone"
                       onClick={() =>
                         setAchievementIndex(
                           (prev) => (prev - 1 + achievements.length) % achievements.length
@@ -2070,7 +2158,7 @@ export default function App() {
                     <button
                       type="button"
                       className="page-arrow"
-                      aria-label="Next achievement"
+                      aria-label="Next milestone"
                       onClick={() =>
                         setAchievementIndex((prev) => (prev + 1) % achievements.length)
                       }
@@ -2086,7 +2174,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* 08: AREAS OF INTEREST & SOFT SKILLS — NEPTUNE */}
+            {/* 08: FOCUS & SOFT SKILLS — NEPTUNE */}
             <section
               ref={(el) => {
                 rowRefs.current[8] = el;
@@ -2285,6 +2373,8 @@ export default function App() {
                       loading="eager"
                       reveal="auto"
                       auto-rotate
+                      auto-rotate-delay="0"
+                      rotation-per-second="48deg"
                       autoplay
                       camera-controls
                       disable-zoom
