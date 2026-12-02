@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PLANETS } from './data';
-import BackgroundCanvas from './components/BackgroundCanvas';
+import SpaceBackground from './components/SpaceBackground';
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
@@ -54,7 +54,7 @@ export default function App() {
       position: fixed;
       inset: 0;
       display: flex;
-      background: linear-gradient(135deg, #0a0e27 0%, #1a0033 50%, #0f0620 100%);
+      background: transparent;
       overflow: hidden;
     }
     .space-stars {
@@ -360,7 +360,7 @@ export default function App() {
       </div>
 
       <div className="app-container">
-        <BackgroundCanvas speedMul={1} />
+        <SpaceBackground />
         
         <div className="scroll-container">
           <div className="items-wrapper">
