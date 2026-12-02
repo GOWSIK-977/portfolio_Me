@@ -1,7 +1,7 @@
-*.webp filter=lfs diff=lfs merge=lfs -text
-*.glb filter=lfs diff=lfs merge=lfs -text
-*.gltf filter=lfs diff=lfs merge=lfs -text
-*.bin filter=lfs diff=lfs merge=lfs -text
-*.jpg filter=lfs diff=lfs merge=lfs -text
-*.jpeg filter=lfs diff=lfs merge=lfs -text
-*.png filter=lfs diff=lfs merge=lfs -text
+*.webp binary
+*.glb binary
+*.gltf text eol=lf
+*.bin binary
+*.jpg binary
+*.jpeg binary
+*.png binary
