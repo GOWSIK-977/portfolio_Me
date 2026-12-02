@@ -29,8 +29,6 @@ export default function App() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [canSkipLoader, setCanSkipLoader] = useState(false);
-  const [elapsedMs, setElapsedMs] = useState(0);
-  const [totalLoadTimeMs, setTotalLoadTimeMs] = useState(null);
   const [modelStates, setModelStates] = useState(() =>
     allItems.map((item) => ({
       name: item.name,
@@ -56,16 +54,9 @@ export default function App() {
   const loadedViewersRef = useRef(new Set());
   const activeIndexRef = useRef(0);
 
-  // Preload all 10 3D models and track live + per-model load time
+  // Preload all 10 3D models silently behind the minimal animated name + single-line loader
   useEffect(() => {
     let cancelled = false;
-    const startTime = performance.now();
-
-    const timerInterval = setInterval(() => {
-      if (!cancelled) {
-        setElapsedMs(performance.now() - startTime);
-      }
-    }, 50);
 
     const skipTimer = setTimeout(() => {
       if (!cancelled) setCanSkipLoader(true);
@@ -100,19 +91,13 @@ export default function App() {
       await waitForModelViewers();
       if (cancelled) return;
 
-      const finalTime = performance.now() - startTime;
-      setElapsedMs(finalTime);
-      setTotalLoadTimeMs(finalTime);
-      clearInterval(timerInterval);
-
       setTimeout(() => {
         if (!cancelled) setIsLoading(false);
-      }, 650);
+      }, 450);
     })();
 
     return () => {
       cancelled = true;
-      clearInterval(timerInterval);
       clearTimeout(skipTimer);
     };
   }, [allItems]);
@@ -251,7 +236,6 @@ export default function App() {
   const achievements = PLANETS[6].data.achievements;
   const activeAchievement = achievements[achievementIndex] || achievements[0];
 
-  const loadedCount = modelStates.filter((m) => m.status === 'loaded' || m.status === 'error').length;
   const overallProgress =
     modelStates.reduce((sum, m) => sum + (m.progress || 0), 0) / Math.max(1, modelStates.length);
   const overallPct = Math.min(100, Math.round(overallProgress * 100));
@@ -1388,11 +1372,15 @@ export default function App() {
     .resume-doc p, .resume-doc li { font-size: 0.85rem; line-height: 1.55; color: rgba(226, 238, 248, 0.86); }
     .resume-doc ul { padding-left: 1.15rem; display: flex; flex-direction: column; gap: 0.3rem; }
 
-    /* Loading Overlay */
+    /* Deep-Space Opaque Loading Screen (No Background Bleed, Word-Safe Animation) */
     .loading-overlay {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at top, rgba(8, 28, 52, 0.97), rgba(2, 6, 16, 0.99));
+      background-color: #020510;
+      background:
+        radial-gradient(circle at 22% 28%, rgba(86, 44, 148, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 78% 72%, rgba(16, 118, 140, 0.24) 0%, transparent 48%),
+        radial-gradient(circle at 50% 42%, #081c38 0%, #030816 58%, #01030a 100%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1401,105 +1389,219 @@ export default function App() {
       visibility: hidden;
       pointer-events: none;
       transition: opacity 0.55s ease, visibility 0.55s ease;
-      padding: 1rem;
+      padding: 1.5rem;
+      overflow: hidden;
+    }
+    .loading-overlay::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1px 1px at 28% 76%, rgba(126, 206, 244, 0.75), transparent),
+        radial-gradient(1.5px 1.5px at 44% 24%, rgba(255, 232, 168, 0.7), transparent),
+        radial-gradient(1px 1px at 66% 14%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.5px 1.5px at 84% 34%, rgba(25, 226, 200, 0.8), transparent),
+        radial-gradient(1px 1px at 90% 82%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(1.5px 1.5px at 18% 88%, rgba(126, 206, 244, 0.65), transparent),
+        radial-gradient(1px 1px at 56% 84%, rgba(255, 255, 255, 0.65), transparent);
+      background-size: 100% 100%;
+      animation: starTwinkle 4s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    @keyframes starTwinkle {
+      0% { opacity: 0.45; }
+      100% { opacity: 0.95; }
     }
     .loading-overlay.visible { opacity: 1; visibility: visible; pointer-events: auto; }
-    .loading-card {
-      max-width: 600px;
-      width: 100%;
-      border-radius: 22px;
-      padding: 26px 24px;
-      background: rgba(6, 20, 36, 0.95);
-      border: 1px solid rgba(25, 226, 200, 0.28);
-      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
-    }
-    .loading-top {
+    .loading-stage {
+      position: relative;
+      width: min(92vw, 660px);
       display: flex;
-      justify-content: space-between;
+      flex-direction: column;
       align-items: center;
-      gap: 1rem;
-      margin-bottom: 12px;
+      text-align: center;
+      gap: 1.15rem;
     }
-    .loading-title {
-      font-family: 'Orbitron', sans-serif;
-      font-size: clamp(1.35rem, 3vw, 1.9rem);
-      font-weight: 900;
-      letter-spacing: 0.14em;
-      color: #FFFFFF;
+    .loader-solar-emblem {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.15rem;
     }
-    .loading-timer {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: #19E2C8;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(25, 226, 200, 0.12);
-      border: 1px solid rgba(25, 226, 200, 0.32);
+    .loader-sun-core {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #FFF8B0, #FFD700 55%, #FF8C00);
+      box-shadow: 0 0 26px rgba(255, 215, 0, 0.9), 0 0 54px rgba(25, 226, 200, 0.4);
+      animation: nameHaloPulse 2.2s ease-in-out infinite;
     }
-    .loading-subtitle { font-size: 0.86rem; color: rgba(226, 238, 248, 0.78); margin-bottom: 14px; }
-    .loading-progress-track {
-      width: 100%;
+    .loader-orbit-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid rgba(25, 226, 200, 0.3);
+      animation: orbitSpin linear infinite;
+    }
+    .loader-orbit-ring.r1 {
+      inset: 28px;
+      border-color: rgba(255, 215, 0, 0.38);
+      animation-duration: 3.6s;
+    }
+    .loader-orbit-ring.r2 {
+      inset: 14px;
+      border-color: rgba(25, 226, 200, 0.34);
+      animation-duration: 5.4s;
+      animation-direction: reverse;
+    }
+    .loader-orbit-ring.r3 {
+      inset: 0;
+      border-color: rgba(126, 206, 244, 0.24);
+      animation-duration: 7.5s;
+    }
+    .loader-planet-dot {
+      position: absolute;
+      top: -3.5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    .loader-planet-dot.p1 {
+      background: #FFD700;
+      box-shadow: 0 0 10px #FFD700;
+    }
+    .loader-planet-dot.p2 {
+      background: #19E2C8;
+      box-shadow: 0 0 12px #19E2C8;
+      width: 8px;
       height: 8px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      overflow: hidden;
-      margin-bottom: 16px;
+      top: -4px;
     }
-    .loading-progress-fill {
+    .loader-planet-dot.p3 {
+      background: #7ECEF4;
+      box-shadow: 0 0 10px #7ECEF4;
+    }
+    .loader-eyebrow {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(0.62rem, 1.5vw, 0.74rem);
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      color: #7CEFE2;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+    .loading-name-glow {
+      position: absolute;
+      width: min(86vw, 480px);
+      height: 120px;
+      top: 105px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(25, 226, 200, 0.26), rgba(91, 142, 230, 0.16) 55%, transparent 75%);
+      filter: blur(28px);
+      pointer-events: none;
+      animation: nameHaloPulse 2.6s ease-in-out infinite;
+    }
+    @keyframes nameHaloPulse {
+      0%, 100% { opacity: 0.75; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+    .loading-animated-name {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      column-gap: clamp(0.65rem, 2vw, 1.15rem);
+      row-gap: 0.3rem;
+      font-family: 'Syne', 'Orbitron', sans-serif;
+      font-size: clamp(1.45rem, 4.5vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      line-height: 1.15;
+    }
+    .loading-word {
+      display: inline-flex;
+      white-space: nowrap;
+    }
+    .loading-char {
+      display: inline-block;
+      background: linear-gradient(120deg, #FFFFFF 0%, #7CEFE2 45%, #19E2C8 75%, #FFD700 100%);
+      background-size: 240% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 14px rgba(25, 226, 200, 0.38));
+      animation:
+        charRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both,
+        charWave 2.6s ease-in-out infinite,
+        nameShimmer 3.2s linear infinite;
+    }
+    .loader-tagline {
+      font-family: 'Space Grotesk', 'Exo 2', sans-serif;
+      font-size: clamp(0.82rem, 1.8vw, 0.96rem);
+      color: rgba(215, 232, 248, 0.75);
+      letter-spacing: 0.04em;
+    }
+    @keyframes charRise {
+      from { opacity: 0; transform: translateY(16px) scale(0.9); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes charWave {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes nameShimmer {
+      0% { background-position: 0% center; }
+      100% { background-position: 240% center; }
+    }
+    .single-line-track {
+      position: relative;
+      width: min(86vw, 440px);
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: visible;
+      margin-top: 0.25rem;
+    }
+    .single-line-fill {
+      position: relative;
       height: 100%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #19E2C8, #7ECEF4, #FFD700);
-      transition: width 0.15s ease;
+      background: linear-gradient(90deg, rgba(25, 226, 200, 0.35), #19E2C8, #FFD700);
+      box-shadow: 0 0 16px rgba(25, 226, 200, 0.75);
+      transition: width 0.18s ease-out;
     }
-    .loading-models-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .loading-model-chip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 10px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 0.74rem;
-    }
-    .loading-model-chip.loaded {
-      border-color: rgba(25, 226, 200, 0.4);
-      background: rgba(25, 226, 200, 0.07);
-    }
-    .loading-model-left {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.68rem;
-      font-weight: 600;
-    }
-    .loading-model-dot { width: 8px; height: 8px; border-radius: 50%; }
-    .loading-model-time { font-family: 'Orbitron', sans-serif; font-size: 0.64rem; color: #7CEFE2; }
-    .loading-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.76rem;
-      color: rgba(226, 238, 248, 0.72);
+    .single-line-fill::after {
+      content: '';
+      position: absolute;
+      right: -2px;
+      top: 50%;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      transform: translateY(-50%);
+      background: #FFFFFF;
+      box-shadow: 0 0 12px #19E2C8, 0 0 22px #FFD700;
     }
     .skip-loader-btn {
       font-family: 'Orbitron', sans-serif;
       font-size: 0.66rem;
       font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: 1px solid rgba(25, 226, 200, 0.4);
-      background: rgba(25, 226, 200, 0.14);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(25, 226, 200, 0.42);
+      background: rgba(25, 226, 200, 0.12);
       color: #FFFFFF;
       cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .skip-loader-btn:hover {
+      background: rgba(25, 226, 200, 0.24);
+      box-shadow: 0 0 16px rgba(25, 226, 200, 0.3);
     }
 
     @media (max-width: 1024px) {
@@ -1520,8 +1622,7 @@ export default function App() {
     @media (max-width: 640px) {
       .about-stats-row,
       .contact-info-chips,
-      .contact-row,
-      .loading-models-grid {
+      .contact-row {
         grid-template-columns: 1fr;
       }
       .lc-main-grid { grid-template-columns: 1fr; justify-items: center; }
@@ -1538,69 +1639,78 @@ export default function App() {
     <>
       <style>{styling}</style>
 
-      {/* Model Preloader Overlay with Live Timer & Per-Model Timing */}
+      {/* Deep-Space Solar-Orbit Loader (Opaque, World-Entry Wording) */}
       <div className={`loading-overlay${isLoading ? ' visible' : ''}`}>
-        <div className="loading-card">
-          <div className="loading-top">
-            <div>
-              <div className="loading-title">GOWSIK B</div>
-              <div className="loading-subtitle">
-                {totalLoadTimeMs !== null
-                  ? `All ${allItems.length} 3D models loaded in ${(totalLoadTimeMs / 1000).toFixed(2)}s`
-                  : `Preloading ${loadedCount} / ${allItems.length} 3D models (${overallPct}%)`}
-              </div>
+        <div className="loading-stage">
+          <div className="loader-solar-emblem" aria-hidden="true">
+            <div className="loader-sun-core" />
+            <div className="loader-orbit-ring r1">
+              <span className="loader-planet-dot p1" />
             </div>
-            <div className="loading-timer">{(elapsedMs / 1000).toFixed(2)}s</div>
+            <div className="loader-orbit-ring r2">
+              <span className="loader-planet-dot p2" />
+            </div>
+            <div className="loader-orbit-ring r3">
+              <span className="loader-planet-dot p3" />
+            </div>
           </div>
 
-          <div className="loading-progress-track">
-            <div className="loading-progress-fill" style={{ width: `${overallPct}%` }} />
-          </div>
-
-          <div className="loading-models-grid">
-            {modelStates.map((m) => (
-              <div
-                key={m.name}
-                className={`loading-model-chip${m.status === 'loaded' ? ' loaded' : ''}`}
-              >
-                <span className="loading-model-left">
-                  <span
-                    className="loading-model-dot"
-                    style={{ background: m.glow, boxShadow: `0 0 8px ${m.glow}` }}
-                  />
-                  {m.name}
-                </span>
-                <span className="loading-model-time">
-                  {m.status === 'loaded'
-                    ? `${(m.durationMs / 1000).toFixed(2)}s ✓`
-                    : m.status === 'error'
-                    ? `${(m.durationMs / 1000).toFixed(2)}s !`
-                    : m.status === 'loading'
-                    ? `${Math.round(m.progress * 100)}% · ${(m.durationMs / 1000).toFixed(1)}s`
-                    : 'QUEUED'}
-                </span>
-              </div>
+          <div className="loader-eyebrow">IGNITING ORBITAL TELEMETRY</div>
+          <div className="loading-name-glow" aria-hidden="true" />
+          <div className="loading-animated-name" aria-label="ENTERING THE COSMOS">
+            {['ENTERING', 'THE', 'COSMOS'].map((word, wIdx) => (
+              <span key={word} className="loading-word">
+                {word.split('').map((ch, cIdx) => {
+                  const idx = wIdx * 8 + cIdx;
+                  return (
+                    <span
+                      key={`${word}-${cIdx}`}
+                      className="loading-char"
+                      style={{
+                        animationDelay: `${idx * 0.04}s, ${idx * 0.09}s, 0s`,
+                      }}
+                    >
+                      {ch}
+                    </span>
+                  );
+                })}
+              </span>
             ))}
           </div>
+          <div className="loader-tagline">Welcome to an Interactive 3D Solar System</div>
 
-          <div className="loading-footer">
-            <span>B.Tech IT · Kongu Engineering College</span>
-            {canSkipLoader && totalLoadTimeMs === null && (
-              <button
-                type="button"
-                className="skip-loader-btn"
-                onClick={() => setIsLoading(false)}
-              >
-                Enter Portfolio →
-              </button>
-            )}
+          <div
+            className="single-line-track"
+            role="progressbar"
+            aria-valuenow={overallPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div className="single-line-fill" style={{ width: `${Math.max(4, overallPct)}%` }} />
           </div>
+
+          {canSkipLoader && overallPct < 100 && (
+            <button
+              type="button"
+              className="skip-loader-btn"
+              onClick={() => setIsLoading(false)}
+            >
+              Launch Universe →
+            </button>
+          )}
         </div>
       </div>
 
       <ResumeModal isOpen={resumeOpen} onClose={() => setResumeOpen(false)} />
 
-      <div className="app-container">
+      <div
+        className="app-container"
+        style={{
+          opacity: isLoading ? 0 : 1,
+          pointerEvents: isLoading ? 'none' : 'auto',
+          transition: 'opacity 0.55s ease',
+        }}
+      >
         <SpaceBackground />
 
         <header className="top-hud">
