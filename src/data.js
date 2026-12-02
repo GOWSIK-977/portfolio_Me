@@ -167,7 +167,7 @@ export const PLANETS = [
     speed: 0.012,
     glow: '#7FCDCD',
     css: 'radial-gradient(circle at 38% 38%, #B2E8E8, #7FCDCD 55%, #4AAEAE)',
-    modelSrc: '/models/uranus/scene.gltf',
+    modelSrc: '/models/uranus/uranus1.glb',
     modelScale: 1.05,
     cameraOrbit: '0deg 78deg 1.3m',
     fieldOfView: '45deg',
