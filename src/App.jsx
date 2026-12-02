@@ -1,27 +1,60 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PLANETS, PROFILE, SUN_PROFILE } from './data';
+import { PLANETS, PROFILE, PROJECT_MODELS, SUN_PROFILE } from './data';
 import SpaceBackground from './components/SpaceBackground';
 import LiveLeetCode from './components/LiveLeetCode';
 import SkillsArsenal from './components/SkillsArsenal';
 import ResumeModal from './components/ResumeModal';
 import { preloadAllModels } from './utils/modelPreloader';
 
-// Planet positions 0..9 remain fixed; content order follows user layout:
-// 0: Sun (About), 1: Mercury (Exploring the Cosmos), 2: Venus (Academic Orbit),
-// 3: Mars (Skills - My Arsenal), 4: Earth (Projects), 5: Jupiter (Live LeetCode),
-// 6: Saturn (Verified Training), 7: Uranus (Galactic Milestones),
-// 8: Neptune (Focus & Soft Skills), 9: Pluto Astronaut (Contact Us)
+// Planet positions remain fixed; content order follows user layout:
+// 0: Sun (About), 1: Mercury (Cosmos), 2: Venus (Education), 3: Mars (Skills),
+// 4: Earth (Project 01), 5: Rocket (Project 02), 6: Spaceship CL-505 (Project 03),
+// 7: Jupiter (LeetCode), 8: Saturn (Training), 9: Uranus (Milestones),
+// 10: Neptune (Focus), 11: Pluto Astronaut (Contact Us)
 const ORDERED_MODELS = [
   { key: 'sun', navLabel: 'About', data: SUN_PROFILE },
   { key: 'mercury', navLabel: 'Cosmos', data: PLANETS[0] },
   { key: 'venus', navLabel: 'Education', data: PLANETS[1] },
   { key: 'mars', navLabel: 'Skills', data: PLANETS[3] },
-  { key: 'earth', navLabel: 'Projects', data: PLANETS[2] },
+  { key: 'earth', navLabel: 'Project 01', data: PLANETS[2] },
+  { key: 'rocket', navLabel: 'Project 02', data: PROJECT_MODELS[0] },
+  { key: 'spaceship', navLabel: 'Project 03', data: PROJECT_MODELS[1] },
   { key: 'jupiter', navLabel: 'LeetCode', data: PLANETS[4] },
   { key: 'saturn', navLabel: 'Training', data: PLANETS[5] },
   { key: 'uranus', navLabel: 'Milestones', data: PLANETS[6] },
   { key: 'neptune', navLabel: 'Focus', data: PLANETS[7] },
   { key: 'pluto', navLabel: 'Contact', data: PLANETS[8] },
+];
+
+const PROJECT_SHOWCASES = [
+  {
+    itemIndex: 4,
+    alt: 'Earth',
+    vesselLabel: 'EARTH',
+    fieldOfView: '30deg',
+    cameraOrbit: '0deg 85deg 4.3m',
+    exposure: '1.3',
+    modelOnLeft: true,
+  },
+  {
+    itemIndex: 5,
+    alt: 'Rocket',
+    vesselLabel: 'ROCKET',
+    orientation: '-90deg 0deg 0deg',
+    fieldOfView: '36deg',
+    cameraOrbit: '0deg 78deg auto',
+    exposure: '1.35',
+    modelOnLeft: false,
+  },
+  {
+    itemIndex: 6,
+    alt: 'Spaceship CL-505',
+    vesselLabel: 'SPACESHIP CL-505',
+    fieldOfView: '36deg',
+    cameraOrbit: '0deg 75deg auto',
+    exposure: '1.35',
+    modelOnLeft: true,
+  },
 ];
 
 export default function App() {
@@ -41,7 +74,6 @@ export default function App() {
   );
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [projectIndex, setProjectIndex] = useState(0);
   const [achievementIndex, setAchievementIndex] = useState(0);
   const [resumeOpen, setResumeOpen] = useState(false);
   const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
@@ -190,7 +222,14 @@ export default function App() {
           const polar = 82 + Math.sin(rel * 1.4) * 14;
           if (prevAzimuth[i] === null || Math.abs(az - prevAzimuth[i]) > 0.25) {
             prevAzimuth[i] = az;
-            const dist = key === 'pluto' ? '3.4m' : key === 'mars' ? '3.9m' : '4.3m';
+            const dist =
+              key === 'pluto'
+                ? '3.4m'
+                : key === 'mars'
+                  ? '3.9m'
+                  : key === 'rocket' || key === 'spaceship'
+                    ? 'auto'
+                    : '4.3m';
             mvEl.setAttribute('camera-orbit', `${az.toFixed(1)}deg ${polar.toFixed(1)}deg ${dist}`);
           }
         }
@@ -232,7 +271,6 @@ export default function App() {
   };
 
   const projects = PLANETS[3].data.projects;
-  const activeProject = projects[projectIndex] || projects[0];
   const achievements = PLANETS[6].data.achievements;
   const activeAchievement = achievements[achievementIndex] || achievements[0];
 
@@ -777,26 +815,16 @@ export default function App() {
       flex-wrap: wrap;
       gap: 0.8rem;
     }
-    .proj-switcher {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-    }
-    .proj-num-btn {
-      padding: 5px 10px;
-      border-radius: 7px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.03);
-      color: rgba(226, 238, 248, 0.72);
+    .proj-vessel-badge {
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 700;
-      cursor: pointer;
-    }
-    .proj-num-btn.active {
-      border-color: #19E2C8;
-      background: rgba(25, 226, 200, 0.16);
-      color: #FFFFFF;
+      letter-spacing: 0.14em;
+      color: #7CEFE2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(25, 226, 200, 0.32);
+      background: rgba(25, 226, 200, 0.08);
     }
 
     /* Clean Education & Certifications Lists */
@@ -1989,34 +2017,26 @@ export default function App() {
               />
             </section>
 
-            {/* 04: PROJECTS (COSMIC BUILDS) — EARTH */}
-            <section
-              ref={(el) => {
-                rowRefs.current[4] = el;
-              }}
-              className="projects-wrapper"
-            >
-              <div>
-                <div className="section-eyebrow centered">04 — PROJECTS</div>
-                <h2 className="section-display centered">
-                  Cosmic <span className="accent-cyan">Builds</span>
-                </h2>
-              </div>
+            {/* 04: PROJECTS (COSMIC BUILDS) — EARTH, ROCKET & SPACESHIP CL-505 */}
+            {PROJECT_SHOWCASES.map((showcase, projIdx) => {
+              const proj = projects[projIdx];
+              if (!proj) return null;
+              const idx = showcase.itemIndex;
 
-              <div className="section-row" style={{ minHeight: '420px', padding: 0 }}>
-                <div className="model-stage">
+              const modelStageEl = (
+                <div key="model" className="model-stage">
                   <div
                     ref={(el) => {
-                      modelBoxRefs.current[4] = el;
+                      modelBoxRefs.current[idx] = el;
                     }}
                     className="model-box"
                   >
                     <model-viewer
                       ref={(el) => {
-                        modelViewerRefs.current[4] = el;
+                        modelViewerRefs.current[idx] = el;
                       }}
-                      src={allItems[4].modelSrc}
-                      alt="Earth"
+                      src={allItems[idx].modelSrc}
+                      alt={showcase.alt}
                       loading="eager"
                       reveal="auto"
                       auto-rotate
@@ -2024,26 +2044,30 @@ export default function App() {
                       camera-controls
                       disable-zoom
                       interaction-prompt="none"
-                      exposure="1.3"
+                      exposure={showcase.exposure}
                       shadow-intensity="0"
-                      field-of-view="30deg"
-                      camera-orbit="0deg 85deg 4.3m"
+                      orientation={showcase.orientation}
+                      field-of-view={showcase.fieldOfView}
+                      camera-orbit={showcase.cameraOrbit}
                     />
                   </div>
                 </div>
+              );
 
-                <div className="section-col">
+              const cardColEl = (
+                <div key="card" className="section-col">
                   <div className="glass-panel">
                     <div className="proj-number-row">
-                      <span className="proj-big-num">0{projectIndex + 1}</span>
+                      <span className="proj-big-num">0{projIdx + 1}</span>
                       <span className="proj-accent-line" />
+                      <span className="proj-vessel-badge">{showcase.vesselLabel}</span>
                     </div>
 
-                    <h3 className="proj-spot-title">{activeProject.title}</h3>
-                    <p className="proj-spot-desc">{activeProject.bullets.join(' ')}</p>
+                    <h3 className="proj-spot-title">{proj.title}</h3>
+                    <p className="proj-spot-desc">{proj.bullets.join(' ')}</p>
 
                     <div className="proj-stack-pills">
-                      {activeProject.stack.map((tech) => (
+                      {proj.stack.map((tech) => (
                         <span key={tech} className="proj-pill">
                           {tech}
                         </span>
@@ -2052,36 +2076,62 @@ export default function App() {
 
                     <div className="proj-card-footer">
                       <a
-                        href={activeProject.github}
+                        href={proj.github}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn-ghost"
                       >
                         View on GitHub ↗
                       </a>
-
-                      <div className="proj-switcher">
-                        {projects.map((p, idx) => (
-                          <button
-                            key={p.title}
-                            type="button"
-                            className={`proj-num-btn${projectIndex === idx ? ' active' : ''}`}
-                            onClick={() => setProjectIndex(idx)}
-                          >
-                            0{idx + 1}
-                          </button>
-                        ))}
-                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </section>
+              );
+
+              const rowContent = showcase.modelOnLeft
+                ? [modelStageEl, cardColEl]
+                : [cardColEl, modelStageEl];
+
+              if (projIdx === 0) {
+                return (
+                  <section
+                    key={showcase.alt}
+                    ref={(el) => {
+                      rowRefs.current[idx] = el;
+                    }}
+                    className="projects-wrapper"
+                  >
+                    <div>
+                      <div className="section-eyebrow centered">04 — PROJECTS</div>
+                      <h2 className="section-display centered">
+                        Cosmic <span className="accent-cyan">Builds</span>
+                      </h2>
+                    </div>
+
+                    <div className="section-row" style={{ minHeight: '420px', padding: 0 }}>
+                      {rowContent}
+                    </div>
+                  </section>
+                );
+              }
+
+              return (
+                <section
+                  key={showcase.alt}
+                  ref={(el) => {
+                    rowRefs.current[idx] = el;
+                  }}
+                  className="section-row"
+                >
+                  {rowContent}
+                </section>
+              );
+            })}
 
             {/* 05: LIVE LEETCODE — JUPITER */}
             <section
               ref={(el) => {
-                rowRefs.current[5] = el;
+                rowRefs.current[7] = el;
               }}
               className="section-row"
             >
@@ -2098,15 +2148,15 @@ export default function App() {
               <div className="model-stage">
                 <div
                   ref={(el) => {
-                    modelBoxRefs.current[5] = el;
+                    modelBoxRefs.current[7] = el;
                   }}
                   className="model-box"
                 >
                   <model-viewer
                     ref={(el) => {
-                      modelViewerRefs.current[5] = el;
+                      modelViewerRefs.current[7] = el;
                     }}
-                    src={allItems[5].modelSrc}
+                    src={allItems[7].modelSrc}
                     alt="Jupiter"
                     loading="eager"
                     reveal="auto"
@@ -2127,22 +2177,22 @@ export default function App() {
             {/* 06: VERIFIED TRAINING (CERTIFICATIONS) — SATURN */}
             <section
               ref={(el) => {
-                rowRefs.current[6] = el;
+                rowRefs.current[8] = el;
               }}
               className="section-row"
             >
               <div className="model-stage">
                 <div
                   ref={(el) => {
-                    modelBoxRefs.current[6] = el;
+                    modelBoxRefs.current[8] = el;
                   }}
                   className="model-box"
                 >
                   <model-viewer
                     ref={(el) => {
-                      modelViewerRefs.current[6] = el;
+                      modelViewerRefs.current[8] = el;
                     }}
-                    src={allItems[6].modelSrc}
+                    src={allItems[8].modelSrc}
                     alt="Saturn"
                     loading="eager"
                     reveal="auto"
@@ -2185,7 +2235,7 @@ export default function App() {
             {/* 07: GALACTIC MILESTONES (ACHIEVEMENTS) — URANUS */}
             <section
               ref={(el) => {
-                rowRefs.current[7] = el;
+                rowRefs.current[9] = el;
               }}
               className="honors-stage"
             >
@@ -2217,15 +2267,15 @@ export default function App() {
 
                   <div
                     ref={(el) => {
-                      modelBoxRefs.current[7] = el;
+                      modelBoxRefs.current[9] = el;
                     }}
                     className="uranus-cradle model-box"
                   >
                     <model-viewer
                       ref={(el) => {
-                        modelViewerRefs.current[7] = el;
+                        modelViewerRefs.current[9] = el;
                       }}
-                      src={allItems[7].modelSrc}
+                      src={allItems[9].modelSrc}
                       alt="Uranus"
                       loading="eager"
                       reveal="auto"
@@ -2287,22 +2337,22 @@ export default function App() {
             {/* 08: FOCUS & SOFT SKILLS — NEPTUNE */}
             <section
               ref={(el) => {
-                rowRefs.current[8] = el;
+                rowRefs.current[10] = el;
               }}
               className="section-row"
             >
               <div className="model-stage">
                 <div
                   ref={(el) => {
-                    modelBoxRefs.current[8] = el;
+                    modelBoxRefs.current[10] = el;
                   }}
                   className="model-box"
                 >
                   <model-viewer
                     ref={(el) => {
-                      modelViewerRefs.current[8] = el;
+                      modelViewerRefs.current[10] = el;
                     }}
-                    src={allItems[8].modelSrc}
+                    src={allItems[10].modelSrc}
                     alt="Neptune"
                     loading="eager"
                     reveal="auto"
@@ -2361,7 +2411,7 @@ export default function App() {
             {/* 09: CONTACT US — FLOATING ZERO-GRAVITY ASTRONAUT */}
             <section
               ref={(el) => {
-                rowRefs.current[9] = el;
+                rowRefs.current[11] = el;
               }}
               className="section-row"
             >
@@ -2470,15 +2520,15 @@ export default function App() {
                   <div className="astronaut-ring" aria-hidden="true" />
                   <div
                     ref={(el) => {
-                      modelBoxRefs.current[9] = el;
+                      modelBoxRefs.current[11] = el;
                     }}
                     className="model-box"
                   >
                     <model-viewer
                       ref={(el) => {
-                        modelViewerRefs.current[9] = el;
+                        modelViewerRefs.current[11] = el;
                       }}
-                      src={allItems[9].modelSrc}
+                      src={allItems[11].modelSrc}
                       alt="Floating Astronaut — Contact"
                       loading="eager"
                       reveal="auto"

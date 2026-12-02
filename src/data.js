@@ -393,3 +393,27 @@ export const SUN_DATA = {
   tc: '#FFD700',
   tb: 'rgba(255, 215, 0, 0.15)',
 };
+
+export const PROJECT_MODELS = [
+  {
+    key: 'rocket',
+    name: 'Rocket',
+    sub: 'PROJECT 02 · CIVICCONNECT',
+    glow: '#FF7E5F',
+    modelSrc: '/models/rocket/rocket.glb',
+    modelScale: 1.0,
+    orientation: '-90deg 0deg 0deg',
+    cameraOrbit: '0deg 78deg auto',
+    fieldOfView: '36deg',
+  },
+  {
+    key: 'spaceship',
+    name: 'Spaceship CL-505',
+    sub: 'PROJECT 03 · VIRTUAL HERBAL GARDEN',
+    glow: '#38BDF8',
+    modelSrc: '/models/spaceship/spaceship_cl505_by_jungle_jim.glb',
+    modelScale: 1.0,
+    cameraOrbit: '0deg 75deg auto',
+    fieldOfView: '36deg',
+  },
+];
