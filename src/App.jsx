@@ -1,38 +1,260 @@
-import { useEffect, useState } from 'react';
-import { PLANETS } from './data';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { PLANETS, PROFILE, SUN_PROFILE } from './data';
 import SpaceBackground from './components/SpaceBackground';
+import LiveLeetCode from './components/LiveLeetCode';
+import SkillsArsenal from './components/SkillsArsenal';
+import ResumeModal from './components/ResumeModal';
+import { preloadAllModels } from './utils/modelPreloader';
+
+// Order of sections across the 10 3D models:
+// 0: Sun (Hero), 1: Mercury (01 About - Img1), 2: Venus (02 Skills - Img2),
+// 3: Mars (03 Projects - Img3), 4: Earth (04 Live LeetCode), 5: Jupiter (05 Education),
+// 6: Saturn (06 Certifications), 7: Uranus (07 Achievements - Img4),
+// 8: Neptune (08 Interests & Soft Skills), 9: Pluto Astronaut (09 Contact Floating Astronaut)
+const ORDERED_MODELS = [
+  { key: 'sun', navLabel: 'Home', data: SUN_PROFILE },
+  { key: 'mercury', navLabel: 'About', data: PLANETS[0] },
+  { key: 'venus', navLabel: 'Skills', data: PLANETS[1] },
+  { key: 'mars', navLabel: 'Projects', data: PLANETS[3] },
+  { key: 'earth', navLabel: 'LeetCode', data: PLANETS[2] },
+  { key: 'jupiter', navLabel: 'Education', data: PLANETS[4] },
+  { key: 'saturn', navLabel: 'Certs', data: PLANETS[5] },
+  { key: 'uranus', navLabel: 'Honors', data: PLANETS[6] },
+  { key: 'neptune', navLabel: 'Interests', data: PLANETS[7] },
+  { key: 'pluto', navLabel: 'Contact', data: PLANETS[8] },
+];
 
 export default function App() {
+  const allItems = useMemo(() => ORDERED_MODELS.map((m) => m.data), []);
+
   const [isLoading, setIsLoading] = useState(true);
+  const [canSkipLoader, setCanSkipLoader] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [totalLoadTimeMs, setTotalLoadTimeMs] = useState(null);
+  const [modelStates, setModelStates] = useState(() =>
+    allItems.map((item) => ({
+      name: item.name,
+      glow: item.glow,
+      modelSrc: item.modelSrc,
+      status: 'pending',
+      progress: 0,
+      durationMs: 0,
+    }))
+  );
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [projectIndex, setProjectIndex] = useState(0);
+  const [achievementIndex, setAchievementIndex] = useState(0);
+  const [resumeOpen, setResumeOpen] = useState(false);
+  const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const scrollContainerRef = useRef(null);
+  const rowRefs = useRef([]);
+  const modelBoxRefs = useRef([]);
+  const modelViewerRefs = useRef([]);
+  const loadedViewersRef = useRef(new Set());
+  const activeIndexRef = useRef(0);
+
+  // Preload all 10 3D models and track live + per-model load time
+  useEffect(() => {
+    let cancelled = false;
+    const startTime = performance.now();
+
+    const timerInterval = setInterval(() => {
+      if (!cancelled) {
+        setElapsedMs(performance.now() - startTime);
+      }
+    }, 50);
+
+    const skipTimer = setTimeout(() => {
+      if (!cancelled) setCanSkipLoader(true);
+    }, 3000);
+
+    const waitForModelViewers = () =>
+      new Promise((resolve) => {
+        const expected = allItems.filter((item) => Boolean(item.modelSrc)).length;
+        if (loadedViewersRef.current.size >= expected) {
+          resolve();
+          return;
+        }
+        const poll = setInterval(() => {
+          if (loadedViewersRef.current.size >= expected || cancelled) {
+            clearInterval(poll);
+            resolve();
+          }
+        }, 100);
+        setTimeout(() => {
+          clearInterval(poll);
+          resolve();
+        }, 1600);
+      });
+
+    (async () => {
+      await preloadAllModels(allItems, (nextStates) => {
+        if (!cancelled) {
+          setModelStates(nextStates);
+        }
+      });
+
+      await waitForModelViewers();
+      if (cancelled) return;
+
+      const finalTime = performance.now() - startTime;
+      setElapsedMs(finalTime);
+      setTotalLoadTimeMs(finalTime);
+      clearInterval(timerInterval);
+
+      setTimeout(() => {
+        if (!cancelled) setIsLoading(false);
+      }, 650);
+    })();
+
+    return () => {
+      cancelled = true;
+      clearInterval(timerInterval);
+      clearTimeout(skipTimer);
+    };
+  }, [allItems]);
 
   useEffect(() => {
-    const timeout = setTimeout(() => setIsLoading(false), 2400);
-    return () => clearTimeout(timeout);
-  }, []);
+    const cleanups = [];
+    modelViewerRefs.current.forEach((mv, idx) => {
+      if (!mv) return;
+      const markReady = () => loadedViewersRef.current.add(idx);
+      if (mv.loaded) {
+        markReady();
+      } else {
+        mv.addEventListener('load', markReady, { once: true });
+        mv.addEventListener('error', markReady, { once: true });
+        cleanups.push(() => {
+          mv.removeEventListener('load', markReady);
+          mv.removeEventListener('error', markReady);
+        });
+      }
+    });
+    return () => cleanups.forEach((fn) => fn());
+  }, [allItems]);
 
-  // Sun model and all planets
-  const SUN = {
-    name: 'Sun',
-    glow: '#FFC800',
-    css: 'radial-gradient(circle at 35% 35%, #FFF9B0, #FFD700 35%, #FF4500)',
-    modelSrc: '/models/sun/Sun_Animated.glb',
-    modelScale: 0.85,
-    cameraOrbit: '0deg 78deg 1.1m',
-    fieldOfView: '45deg',
-    data: {
-      heading: 'Welcome to My Portfolio',
-      desc: 'Gowsik B - A passionate developer exploring the digital universe. Navigate through my portfolio to discover my journey, skills, projects, and aspirations.',
-      items: ['Full-stack Development', 'AI Applications', 'Web Development', 'Problem Solving'],
-      label1: 'Experience',
-      val1: '2+ Years',
-      label2: 'Projects',
-      val2: '10+',
-      tags: ['Developer', 'Student', 'Innovator', 'Learner'],
+  // Scroll-driven orbital planet movement + dynamic 3D rotation
+  useEffect(() => {
+    const scroller = scrollContainerRef.current;
+    if (!scroller) return;
+
+    const smoothedRel = new Array(allItems.length).fill(0);
+    const prevAzimuth = new Array(allItems.length).fill(null);
+    let lastScrollTop = scroller.scrollTop;
+    let scrollVelocity = 0;
+    let rafId = 0;
+
+    const animatePlanets = () => {
+      rafId = requestAnimationFrame(animatePlanets);
+
+      const currentScrollTop = scroller.scrollTop;
+      const maxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+      const scrollProgress = Math.min(1, Math.max(0, currentScrollTop / maxScroll));
+
+      const delta = currentScrollTop - lastScrollTop;
+      lastScrollTop = currentScrollTop;
+      scrollVelocity = scrollVelocity * 0.85 + delta * 0.15;
+
+      const viewportH = window.innerHeight || 800;
+      const isCompact = window.innerWidth <= 1024;
+      let closestIdx = 0;
+      let closestDist = Infinity;
+
+      for (let i = 0; i < allItems.length; i++) {
+        const rowEl = rowRefs.current[i];
+        const boxEl = modelBoxRefs.current[i];
+        const mvEl = modelViewerRefs.current[i];
+        if (!rowEl || !boxEl) continue;
+
+        const rect = rowEl.getBoundingClientRect();
+        const rowCenter = rect.top + rect.height / 2;
+        const rawRel = (rowCenter - viewportH / 2) / viewportH;
+        const clampedRel = Math.max(-1.4, Math.min(1.4, rawRel));
+
+        const absDist = Math.abs(rawRel);
+        if (absDist < closestDist) {
+          closestDist = absDist;
+          closestIdx = i;
+        }
+
+        smoothedRel[i] += (clampedRel - smoothedRel[i]) * 0.14;
+        const rel = smoothedRel[i];
+        const key = ORDERED_MODELS[i].key;
+
+        // Skills center Venus stays centered inside the orbital ring while pulsing/rotating
+        if (key === 'venus') {
+          const ringScale = 1.04 - Math.min(Math.abs(rel), 1) * 0.12;
+          boxEl.style.transform = `scale(${ringScale.toFixed(3)})`;
+        } else {
+          const modelOnLeft = i % 2 === 0;
+          const arcRadius = isCompact ? 16 : 52;
+          const arcX = Math.sin(rel * 1.35) * arcRadius * (modelOnLeft ? -1 : 1);
+          const parallaxY = rel * (isCompact ? -16 : -40);
+          const focusScale = 1.07 - Math.min(Math.abs(rel), 1) * 0.16;
+          const tiltDeg = rel * (modelOnLeft ? -6 : 6);
+          boxEl.style.transform = `translate3d(${arcX.toFixed(1)}px, ${parallaxY.toFixed(
+            1
+          )}px, 0) scale(${focusScale.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
+        }
+
+        if (mvEl && (Math.abs(scrollVelocity) > 0.08 || prevAzimuth[i] === null)) {
+          const az = (i * 40 + scrollProgress * 540 + rel * 85) % 360;
+          const polar = 82 + Math.sin(rel * 1.4) * 14;
+          if (prevAzimuth[i] === null || Math.abs(az - prevAzimuth[i]) > 0.25) {
+            prevAzimuth[i] = az;
+            const dist = key === 'pluto' ? '3.4m' : key === 'venus' ? '3.9m' : '4.3m';
+            mvEl.setAttribute('camera-orbit', `${az.toFixed(1)}deg ${polar.toFixed(1)}deg ${dist}`);
+          }
+        }
+      }
+
+      if (closestIdx !== activeIndexRef.current) {
+        activeIndexRef.current = closestIdx;
+        setActiveIndex(closestIdx);
+      }
+    };
+
+    rafId = requestAnimationFrame(animatePlanets);
+    return () => cancelAnimationFrame(rafId);
+  }, [allItems.length]);
+
+  const scrollToSection = (index) => {
+    const rowEl = rowRefs.current[index];
+    if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(PROFILE.email);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2200);
+    } catch {
+      window.location.href = `mailto:${PROFILE.email}`;
     }
   };
 
-  // All items including sun
-  const allItems = [SUN, ...PLANETS];
+  const handleContactSubmit = (e) => {
+    e.preventDefault();
+    if (!contactForm.name || !contactForm.email || !contactForm.message) return;
+    const subject = encodeURIComponent(`Portfolio Inquiry from ${contactForm.name}`);
+    const body = encodeURIComponent(
+      `Name: ${contactForm.name}\nEmail: ${contactForm.email}\n\n${contactForm.message}`
+    );
+    window.location.href = `mailto:${PROFILE.email}?subject=${subject}&body=${body}`;
+  };
+
+  const projects = PLANETS[3].data.projects;
+  const activeProject = projects[projectIndex] || projects[0];
+  const achievements = PLANETS[6].data.achievements;
+  const activeAchievement = achievements[achievementIndex] || achievements[0];
+
+  const loadedCount = modelStates.filter((m) => m.status === 'loaded' || m.status === 'error').length;
+  const overallProgress =
+    modelStates.reduce((sum, m) => sum + (m.progress || 0), 0) / Math.max(1, modelStates.length);
+  const overallPct = Math.min(100, Math.round(overallProgress * 100));
 
   const styling = `
     *, *::before, *::after {
@@ -44,30 +266,122 @@ export default function App() {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #020410;
+      background: #020612;
       font-family: 'Exo 2', sans-serif;
-      color: #E8EAF6;
+      color: #E8F1F8;
       cursor: default;
-      user-select: none;
     }
     .app-container {
       position: fixed;
       inset: 0;
       display: flex;
+      flex-direction: column;
       background: transparent;
       overflow: hidden;
     }
-    .space-stars {
-      position: absolute;
-      inset: 0;
-      z-index: 0;
+
+    /* Clean Top HUD */
+    .top-hud {
+      position: relative;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.72rem 1.6rem;
+      background: rgba(4, 12, 26, 0.72);
+      border-bottom: 1px solid rgba(25, 226, 200, 0.14);
+      backdrop-filter: blur(14px);
     }
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-shrink: 0;
+    }
+    .hud-orb {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+    .hud-name {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #FFFFFF;
+    }
+    .hud-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.38rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .hud-nav::-webkit-scrollbar {
+      display: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      color: rgba(215, 232, 248, 0.76);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.63rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .hud-pill:hover {
+      border-color: rgba(25, 226, 200, 0.5);
+      color: #FFFFFF;
+    }
+    .hud-pill.active {
+      color: #FFFFFF;
+      background: rgba(25, 226, 200, 0.14);
+      border-color: #19E2C8;
+      box-shadow: 0 0 14px rgba(25, 226, 200, 0.22);
+    }
+    .hud-pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+    .hud-link {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: #7CEFE2;
+      text-decoration: none;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(25, 226, 200, 0.25);
+      background: rgba(25, 226, 200, 0.07);
+      transition: all 0.2s ease;
+    }
+    .hud-link:hover {
+      background: rgba(25, 226, 200, 0.2);
+      color: #FFFFFF;
+    }
+
+    /* Scroll Container & Spacious Section Layout */
     .scroll-container {
       position: relative;
       z-index: 10;
       flex: 1;
       width: 100%;
-      height: 100%;
       overflow-y: auto;
       overflow-x: hidden;
       scroll-behavior: smooth;
@@ -75,192 +389,924 @@ export default function App() {
     .scroll-container::-webkit-scrollbar {
       width: 8px;
     }
-    .scroll-container::-webkit-scrollbar-track {
-      background: transparent;
-    }
     .scroll-container::-webkit-scrollbar-thumb {
-      background: rgba(100, 181, 246, 0.3);
+      background: rgba(25, 226, 200, 0.28);
       border-radius: 4px;
     }
-    .items-wrapper {
+    .sections-wrapper {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 1.5rem 1.4rem 5rem;
       display: flex;
       flex-direction: column;
-      padding: 2rem 0;
-      gap: 0;
+      gap: 4.5rem;
     }
-    .item-row {
+    .section-row {
+      min-height: 540px;
       display: flex;
-      min-height: 600px;
-      gap: 2rem;
-      padding: 2rem;
-      align-items: stretch;
-    }
-    .item-slot {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
-    }
-    .model-container {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
       align-items: center;
+      gap: 2.6rem;
+      padding: 1rem 0;
+    }
+    .section-col {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Typography matching Screenshots 1, 2, 3, 4 */
+    .section-eyebrow {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: #19E2C8;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+    .section-eyebrow.centered {
+      text-align: center;
+    }
+    .section-display {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2rem, 3.8vw, 2.9rem);
+      font-weight: 900;
+      line-height: 1.12;
+      color: #FFFFFF;
+      margin-bottom: 1.25rem;
+    }
+    .section-display.centered {
+      text-align: center;
+    }
+    .accent-cyan {
+      color: #19E2C8;
+    }
+
+    /* Frosted Ocean-Cosmos Glass Card (Image 1 & 3 aesthetic) */
+    .glass-panel {
+      background: rgba(6, 20, 36, 0.74);
+      border: 1px solid rgba(25, 226, 200, 0.16);
+      border-radius: 18px;
+      padding: 1.75rem 1.85rem;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.38);
+    }
+    .prose-copy {
+      font-size: 0.96rem;
+      line-height: 1.75;
+      color: rgba(226, 238, 248, 0.85);
+      margin-bottom: 1rem;
+    }
+    .prose-copy:last-of-type {
+      margin-bottom: 1.35rem;
+    }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.68rem 1.2rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.04);
+      color: #FFFFFF;
+      font-family: 'Exo 2', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+    .btn-ghost:hover {
+      border-color: #19E2C8;
+      background: rgba(25, 226, 200, 0.12);
+      transform: translateY(-2px);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    /* Image 1: 3 Clean Stat Cards below About panel */
+    .about-stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem;
+      margin-top: 1rem;
+    }
+    .about-stat-card {
+      padding: 1rem 0.9rem;
+      border-radius: 14px;
+      background: rgba(6, 20, 36, 0.74);
+      border: 1px solid rgba(25, 226, 200, 0.16);
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+    .about-stat-num {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #19E2C8;
+      margin-bottom: 0.25rem;
+    }
+    .about-stat-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.62rem;
+      letter-spacing: 0.16em;
+      color: rgba(204, 224, 240, 0.66);
+      text-transform: uppercase;
+    }
+
+    /* 3D Model Container */
+    .model-stage {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 410px;
+      perspective: 900px;
     }
     .model-box {
       width: 100%;
-      height: 100%;
-      border-radius: 0;
-      overflow: hidden;
-      border: none;
-      box-shadow: none;
+      height: 420px;
       background: transparent;
-      animation: slideInUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      will-change: transform;
     }
     .model-box model-viewer {
       width: 100%;
       height: 100%;
-      filter: brightness(1.3) contrast(1.1);
       background: transparent;
+      filter: brightness(1.26) contrast(1.08);
     }
-    @keyframes slideInUp {
-      from {
-        transform: translateY(30px);
-        opacity: 0;
-      }
-      to {
-        transform: translateY(0);
-        opacity: 1;
-      }
-    }
-    .details-box {
-      flex: 1;
+
+    /* Image 2: Circular Orbital Skills Arsenal */
+    .skills-section {
       display: flex;
       flex-direction: column;
-      gap: 1rem;
-      min-height: 0;
+      align-items: center;
+      padding: 1rem 0 2rem;
     }
-    .item-header {
-      display: flex;
-      gap: 1rem;
-      align-items: flex-start;
-    }
-    .item-icon {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-      animation: float 3s ease-in-out infinite;
-    }
-    @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-8px); }
-    }
-    .item-info {
-      flex: 1;
-    }
-    .item-category {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.7rem;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: rgba(100, 181, 246, 0.7);
-      margin-bottom: 0.4rem;
-    }
-    .item-title {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 1.6rem;
-      font-weight: 900;
-      letter-spacing: 0.5px;
-      background: linear-gradient(135deg, #E8EAF6, #90CAF9);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      margin-bottom: 0.3rem;
-    }
-    .item-subtitle {
-      font-size: 0.85rem;
-      color: rgba(226, 232, 255, 0.6);
-      letter-spacing: 0.5px;
-    }
-    .description-box {
-      font-size: 0.9rem;
-      line-height: 1.8;
-      color: rgba(226, 232, 255, 0.75);
-      padding: 1.2rem;
-      background: rgba(100, 181, 246, 0.08);
-      border-left: 4px solid rgba(100, 181, 246, 0.3);
-      border-radius: 10px;
-    }
-    .items-list {
+    .arsenal-wrap {
+      width: 100%;
       display: flex;
       flex-direction: column;
-      gap: 0.6rem;
+      align-items: center;
     }
-    .item-box {
-      font-size: 0.85rem;
-      padding: 0.8rem 1rem;
-      background: rgba(255, 255, 255, 0.04);
-      border: 0.5px solid rgba(100, 181, 246, 0.2);
-      border-radius: 8px;
-      transition: all 0.2s ease;
-    }
-    .item-box:hover {
-      background: rgba(100, 181, 246, 0.12);
-      border-color: rgba(100, 181, 246, 0.35);
-      transform: translateX(4px);
-    }
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
-    }
-    .metric-card {
-      padding: 0.9rem;
-      background: rgba(255, 255, 255, 0.04);
-      border: 0.5px solid rgba(100, 181, 246, 0.2);
-      border-radius: 8px;
+    .arsenal-sub {
+      font-size: 0.92rem;
+      color: rgba(215, 232, 248, 0.72);
       text-align: center;
+      margin-bottom: 1.25rem;
     }
-    .metric-label {
-      font-size: 0.7rem;
-      color: rgba(100, 181, 246, 0.6);
-      margin-bottom: 0.4rem;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-    .metric-value {
-      font-size: 1rem;
-      font-weight: 700;
-      color: #64B5F6;
-    }
-    .tags-container {
+    .arsenal-filters {
       display: flex;
       flex-wrap: wrap;
+      justify-content: center;
       gap: 0.6rem;
+      margin-bottom: 2rem;
     }
-    .tag {
-      font-size: 0.7rem;
-      padding: 5px 12px;
-      background: rgba(100, 181, 246, 0.15);
-      border: 0.5px solid rgba(100, 181, 246, 0.3);
-      border-radius: 18px;
-      color: #64B5F6;
+    .arsenal-tab {
+      padding: 0.5rem 1.05rem;
+      border-radius: 999px;
+      border: 1px solid rgba(25, 226, 200, 0.2);
+      background: rgba(6, 20, 36, 0.7);
+      color: rgba(226, 238, 248, 0.78);
+      font-family: 'Exo 2', sans-serif;
+      font-size: 0.82rem;
       font-weight: 600;
+      cursor: pointer;
       transition: all 0.2s ease;
     }
-    .tag:hover {
-      background: rgba(100, 181, 246, 0.25);
-      border-color: rgba(100, 181, 246, 0.5);
-      transform: translateY(-2px);
+    .arsenal-tab:hover {
+      border-color: #19E2C8;
+      color: #FFFFFF;
     }
+    .arsenal-tab.active {
+      background: rgba(25, 226, 200, 0.16);
+      border-color: #19E2C8;
+      color: #FFFFFF;
+      box-shadow: 0 0 18px rgba(25, 226, 200, 0.25);
+    }
+    .arsenal-stage {
+      position: relative;
+      width: min(92vw, 540px);
+      height: min(92vw, 540px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .arsenal-ring-track {
+      position: absolute;
+      inset: 8%;
+      border-radius: 50%;
+      border: 1px dashed rgba(25, 226, 200, 0.25);
+      pointer-events: none;
+      animation: orbitSpin 48s linear infinite;
+    }
+    .arsenal-ring-track.inner {
+      inset: 22%;
+      border-style: solid;
+      border-color: rgba(126, 206, 244, 0.12);
+      animation-direction: reverse;
+      animation-duration: 36s;
+    }
+    @keyframes orbitSpin {
+      to { transform: rotate(360deg); }
+    }
+    .arsenal-center-planet {
+      width: 44%;
+      height: 44%;
+      border-radius: 50%;
+      z-index: 2;
+    }
+    .skill-orbit-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      z-index: 4;
+      transition: transform 0.25s ease;
+    }
+    .skill-orbit-node:hover,
+    .skill-orbit-node.hovered {
+      transform: translate(-50%, -50%) scale(1.16);
+      z-index: 6;
+    }
+    .skill-node-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6, 20, 38, 0.92);
+      border: 2px solid #19E2C8;
+      box-shadow: 0 0 16px rgba(25, 226, 200, 0.28);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .skill-orbit-node:hover .skill-node-circle {
+      box-shadow: 0 0 22px var(--node-color, #19E2C8);
+      border-color: var(--node-color, #19E2C8);
+    }
+    .skill-node-label {
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: rgba(232, 241, 248, 0.9);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+      white-space: nowrap;
+    }
+    .arsenal-caption {
+      margin-top: 0.9rem;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      color: #7CEFE2;
+    }
+
+    /* Image 3: Numbered Project Spotlight Card */
+    .projects-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .proj-number-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.1rem;
+    }
+    .proj-big-num {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2rem;
+      font-weight: 900;
+      color: #128C96;
+      line-height: 1;
+    }
+    .proj-accent-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(25, 226, 200, 0.65), rgba(25, 226, 200, 0.08));
+    }
+    .proj-spot-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-bottom: 0.85rem;
+    }
+    .proj-spot-desc {
+      font-size: 0.94rem;
+      line-height: 1.7;
+      color: rgba(226, 238, 248, 0.82);
+      margin-bottom: 1.15rem;
+    }
+    .proj-stack-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.35rem;
+    }
+    .proj-pill {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 7px;
+      background: rgba(25, 226, 200, 0.08);
+      border: 1px solid rgba(25, 226, 200, 0.28);
+      color: #19E2C8;
+    }
+    .proj-card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+    .proj-switcher {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .proj-num-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.03);
+      color: rgba(226, 238, 248, 0.72);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .proj-num-btn.active {
+      border-color: #19E2C8;
+      background: rgba(25, 226, 200, 0.16);
+      color: #FFFFFF;
+    }
+
+    /* Clean Education & Certifications Lists */
+    .clean-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .clean-item-card {
+      padding: 1rem 1.15rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(25, 226, 200, 0.16);
+    }
+    .clean-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.25rem;
+    }
+    .clean-item-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+    .clean-item-badge {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7rem;
+      color: #19E2C8;
+      font-weight: 700;
+    }
+    .clean-item-sub {
+      font-size: 0.84rem;
+      color: rgba(226, 238, 248, 0.75);
+    }
+
+    /* Image 4 Inspired (Original Space Version): Holographic Beacon + Uranus + Pagination Dots */
+    .honors-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem 0 2rem;
+    }
+    .cosmos-pedestal-grid {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      display: grid;
+      grid-template-columns: 90px 1fr 90px;
+      align-items: center;
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+    .cosmic-pylon {
+      height: 360px;
+      border-radius: 999px;
+      border: 1px solid rgba(127, 205, 205, 0.28);
+      background: linear-gradient(
+        180deg,
+        rgba(127, 205, 205, 0.14) 0%,
+        rgba(12, 34, 58, 0.35) 50%,
+        rgba(127, 205, 205, 0.14) 100%
+      );
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 0;
+      box-shadow: inset 0 0 24px rgba(127, 205, 205, 0.08);
+    }
+    .cosmic-pylon::before,
+    .cosmic-pylon::after {
+      content: '';
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #7FCDCD;
+      box-shadow: 0 0 14px #7FCDCD;
+    }
+    .cosmic-pylon-beam {
+      width: 2px;
+      flex: 1;
+      margin: 10px 0;
+      background: linear-gradient(180deg, #7FCDCD, transparent, #7FCDCD);
+    }
+    .honors-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+    .holo-trophy-card {
+      width: 100%;
+      max-width: 480px;
+      padding: 1.5rem 1.65rem;
+      border-radius: 20px;
+      background: radial-gradient(circle at top right, rgba(25, 226, 200, 0.12), rgba(6, 20, 38, 0.86));
+      border: 1px solid rgba(127, 205, 205, 0.4);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), 0 0 28px rgba(127, 205, 205, 0.14);
+      backdrop-filter: blur(14px);
+      animation: zeroGFloat 5s ease-in-out infinite;
+    }
+    .holo-top {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      margin-bottom: 0.65rem;
+    }
+    .holo-pill {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #F472B6;
+      background: rgba(244, 114, 182, 0.14);
+      border: 1px solid rgba(244, 114, 182, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .holo-body {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .holo-icon {
+      font-size: 2.1rem;
+      line-height: 1;
+      filter: drop-shadow(0 0 12px rgba(244, 114, 182, 0.55));
+    }
+    .holo-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-bottom: 0.35rem;
+    }
+    .holo-desc {
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: rgba(226, 238, 248, 0.82);
+    }
+    .uranus-cradle {
+      width: 240px;
+      height: 220px;
+    }
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      margin-top: 0.4rem;
+    }
+    .page-arrow {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(127, 205, 205, 0.35);
+      background: rgba(6, 20, 38, 0.7);
+      color: #FFFFFF;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .page-dots {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .page-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .page-dot.active {
+      background: #F472B6;
+      box-shadow: 0 0 10px #F472B6;
+      transform: scale(1.25);
+    }
+
+    /* Zero-Gravity Floating Astronaut for Contact Us */
+    .astronaut-float-shell {
+      width: 100%;
+      height: 440px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: zeroGFloat 6s ease-in-out infinite;
+    }
+    .astronaut-aura {
+      position: absolute;
+      width: 290px;
+      height: 290px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(189, 168, 202, 0.24), rgba(25, 226, 200, 0.08) 55%, transparent 72%);
+      filter: blur(12px);
+      pointer-events: none;
+    }
+    .astronaut-ring {
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      border: 1px dashed rgba(189, 168, 202, 0.3);
+      pointer-events: none;
+      animation: orbitSpin 30s linear infinite;
+    }
+    @keyframes zeroGFloat {
+      0%, 100% {
+        transform: translate3d(0, 0, 0) rotate(-1.5deg);
+      }
+      50% {
+        transform: translate3d(0, -18px, 0) rotate(1.8deg);
+      }
+    }
+
+    /* Contact Form */
+    .contact-info-chips {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.7rem;
+      margin-bottom: 1rem;
+    }
+    .contact-chip {
+      padding: 0.75rem 0.9rem;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(189, 168, 202, 0.22);
+    }
+    .contact-chip-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.58rem;
+      color: #BDA8CA;
+      letter-spacing: 0.12em;
+      margin-bottom: 0.25rem;
+    }
+    .contact-chip-val {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #FFFFFF;
+      word-break: break-word;
+    }
+    .contact-form-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin-bottom: 1rem;
+    }
+    .contact-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+    .c-input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid rgba(189, 168, 202, 0.28);
+      background: rgba(4, 12, 28, 0.8);
+      color: #FFFFFF;
+      font-family: 'Exo 2', sans-serif;
+      font-size: 0.84rem;
+      outline: none;
+    }
+    .c-input:focus {
+      border-color: #19E2C8;
+    }
+    .c-btn {
+      padding: 9px 16px;
+      border-radius: 9px;
+      border: none;
+      background: linear-gradient(90deg, #19E2C8, #7CEFE2);
+      color: #03111E;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Live LeetCode Styles (Compact) */
+    .glass-panel.lc-panel {
+      padding: 1.05rem 1.2rem;
+    }
+    .lc-telemetry {
+      display: flex;
+      flex-direction: column;
+      gap: 0.62rem;
+    }
+    .lc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .lc-identity {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .lc-pulse {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #00E5A3;
+      box-shadow: 0 0 10px #00E5A3;
+      animation: lcPulse 1.8s ease-in-out infinite;
+    }
+    .lc-pulse.cached { background: #FFB84D; box-shadow: 0 0 10px #FFB84D; }
+    .lc-pulse.error { background: #FF5F7E; box-shadow: 0 0 10px #FF5F7E; animation: none; }
+    @keyframes lcPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+    .lc-kicker {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.58rem;
+      letter-spacing: 0.14em;
+      color: #19E2C8;
+    }
+    .lc-handle {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      text-decoration: none;
+    }
+    .lc-refresh-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(25, 226, 200, 0.35);
+      background: rgba(25, 226, 200, 0.1);
+      color: #E8EAF6;
+      cursor: pointer;
+    }
+    .lc-loading-state {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem 0;
+      font-size: 0.84rem;
+    }
+    .lc-spinner {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(25, 226, 200, 0.25);
+      border-top-color: #19E2C8;
+      animation: orbitSpin 0.8s linear infinite;
+    }
+    .lc-main-grid {
+      display: grid;
+      grid-template-columns: 108px 1fr;
+      gap: 0.85rem;
+      align-items: center;
+    }
+    .lc-orbit-gauge {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lc-svg { width: 100%; height: 100%; }
+    .lc-gauge-center {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .lc-total-num {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.02rem;
+      font-weight: 900;
+      color: #FFFFFF;
+      line-height: 1;
+    }
+    .lc-total-sub {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.45rem;
+      letter-spacing: 0.14em;
+      color: #19E2C8;
+      margin-top: 2px;
+    }
+    .lc-breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+    }
+    .lc-diff-row { display: flex; flex-direction: column; gap: 2px; }
+    .lc-diff-top { display: flex; justify-content: space-between; font-size: 0.7rem; }
+    .lc-diff-name { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 0.62rem; }
+    .lc-diff-count { color: rgba(226, 232, 255, 0.75); font-size: 0.68rem; }
+    .lc-diff-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .lc-diff-fill { height: 100%; border-radius: 999px; }
+    .lc-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.4rem;
+      margin-top: 0.15rem;
+    }
+    .lc-kpi {
+      padding: 0.34rem 0.4rem;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(25, 226, 200, 0.16);
+      text-align: center;
+    }
+    .lc-kpi-label {
+      display: block;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.47rem;
+      color: #7CEFE2;
+      margin-bottom: 1px;
+    }
+    .lc-kpi-val { font-size: 0.72rem; font-weight: 700; color: #FFFFFF; }
+    .lc-heatmap-wrap { display: flex; flex-direction: column; gap: 0.32rem; }
+    .lc-heatmap-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.54rem;
+      letter-spacing: 0.08em;
+      color: #7CEFE2;
+    }
+    .lc-heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(26, 1fr);
+      grid-auto-flow: column;
+      grid-template-rows: repeat(7, 1fr);
+      gap: 2.5px;
+    }
+    .lc-heat-cell { width: 100%; aspect-ratio: 1; border-radius: 2px; min-height: 6px; max-height: 12px; }
+    .lc-recent-list { display: flex; flex-direction: column; gap: 0.28rem; margin-top: 0.22rem; }
+    .lc-recent-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(25, 226, 200, 0.16);
+      color: #FFFFFF;
+      font-size: 0.76rem;
+      text-decoration: none;
+    }
+    .lc-lang-pill {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.58rem;
+      color: #19E2C8;
+    }
+    .lc-footer-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.66rem;
+      color: rgba(226, 232, 255, 0.5);
+    }
+    .lc-error-box { font-size: 0.8rem; color: #FFB4A8; display: flex; flex-direction: column; gap: 0.6rem; }
+    .lc-error-actions { display: flex; gap: 0.6rem; align-items: center; }
+    .lc-profile-link { color: #19E2C8; font-size: 0.76rem; }
+
+    /* Resume Modal */
+    .resume-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 600;
+      background: rgba(2, 8, 20, 0.85);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .resume-modal-sheet {
+      width: min(94vw, 760px);
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      background: #081526;
+      border: 1px solid rgba(25, 226, 200, 0.3);
+      padding: 1.4rem 1.7rem;
+      color: #E8F1F8;
+    }
+    .resume-modal-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 0.9rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid rgba(25, 226, 200, 0.2);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.76rem;
+      color: #19E2C8;
+    }
+    .resume-modal-actions { display: flex; gap: 0.6rem; align-items: center; }
+    .btn-cyan-outline {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #19E2C8;
+      background: rgba(25, 226, 200, 0.12);
+      color: #FFFFFF;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.66rem;
+      cursor: pointer;
+    }
+    .resume-close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: transparent;
+      color: #FFFFFF;
+      cursor: pointer;
+    }
+    .resume-doc-head {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      margin-bottom: 1rem;
+    }
+    .resume-doc-head h2 { font-family: 'Orbitron', sans-serif; font-size: 1.3rem; color: #FFFFFF; }
+    .resume-doc-head p { font-size: 0.84rem; color: rgba(226, 238, 248, 0.78); }
+    .resume-doc-links { display: flex; flex-direction: column; gap: 2px; font-size: 0.78rem; }
+    .resume-doc-links a { color: #19E2C8; text-decoration: none; }
+    .resume-doc section { margin-bottom: 0.95rem; }
+    .resume-doc h3 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.78rem;
+      color: #19E2C8;
+      margin-bottom: 0.35rem;
+      text-transform: uppercase;
+    }
+    .resume-doc p, .resume-doc li { font-size: 0.85rem; line-height: 1.55; color: rgba(226, 238, 248, 0.86); }
+    .resume-doc ul { padding-left: 1.15rem; display: flex; flex-direction: column; gap: 0.3rem; }
+
+    /* Loading Overlay */
     .loading-overlay {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at top, rgba(10, 25, 80, 0.92), rgba(2, 4, 16, 0.95));
+      background: radial-gradient(circle at top, rgba(8, 28, 52, 0.97), rgba(2, 6, 16, 0.99));
       display: flex;
       align-items: center;
       justify-content: center;
@@ -268,214 +1314,990 @@ export default function App() {
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.5s ease, visibility 0.5s ease;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+      padding: 1rem;
     }
-    .loading-overlay.visible {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-    }
+    .loading-overlay.visible { opacity: 1; visibility: visible; pointer-events: auto; }
     .loading-card {
-      max-width: 420px;
-      width: min(92vw, 420px);
-      text-align: center;
-      border-radius: 24px;
-      padding: 32px 26px;
-      background: rgba(10, 16, 42, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
-      backdrop-filter: blur(18px);
+      max-width: 600px;
+      width: 100%;
+      border-radius: 22px;
+      padding: 26px 24px;
+      background: rgba(6, 20, 36, 0.95);
+      border: 1px solid rgba(25, 226, 200, 0.28);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
     }
-    .loading-mark {
-      font-size: 2.8rem;
-      margin-bottom: 14px;
-      color: #72b4ff;
-      animation: float 2.2s ease-in-out infinite;
+    .loading-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 12px;
     }
     .loading-title {
       font-family: 'Orbitron', sans-serif;
-      font-size: clamp(2rem, 4vw, 3rem);
-      letter-spacing: 0.18em;
-      color: #ffffff;
-      margin-bottom: 10px;
+      font-size: clamp(1.35rem, 3vw, 1.9rem);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: #FFFFFF;
     }
-    .loading-subtitle {
-      font-size: 0.96rem;
-      line-height: 1.75;
-      color: rgba(226, 232, 255, 0.82);
-      margin-bottom: 24px;
-    }
-    .loading-bars {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-    }
-    .loading-bars span {
-      width: 10px;
-      height: 10px;
+    .loading-timer {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #19E2C8;
+      padding: 6px 12px;
       border-radius: 999px;
-      background: linear-gradient(180deg, #72b4ff, #3b83ff);
-      animation: pop 0.9s ease-in-out infinite;
-      opacity: 0.5;
+      background: rgba(25, 226, 200, 0.12);
+      border: 1px solid rgba(25, 226, 200, 0.32);
     }
-    .loading-bars span:nth-child(1) {
-      animation-delay: 0s;
+    .loading-subtitle { font-size: 0.86rem; color: rgba(226, 238, 248, 0.78); margin-bottom: 14px; }
+    .loading-progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-bottom: 16px;
     }
-    .loading-bars span:nth-child(2) {
-      animation-delay: 0.18s;
+    .loading-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #19E2C8, #7ECEF4, #FFD700);
+      transition: width 0.15s ease;
     }
-    .loading-bars span:nth-child(3) {
-      animation-delay: 0.36s;
+    .loading-models-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
     }
-    @keyframes pop {
-      0%, 100% { transform: scale(0.85); opacity: 0.5; }
-      50% { transform: scale(1.3); opacity: 1; }
+    .loading-model-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.74rem;
     }
+    .loading-model-chip.loaded {
+      border-color: rgba(25, 226, 200, 0.4);
+      background: rgba(25, 226, 200, 0.07);
+    }
+    .loading-model-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+    .loading-model-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .loading-model-time { font-family: 'Orbitron', sans-serif; font-size: 0.64rem; color: #7CEFE2; }
+    .loading-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      color: rgba(226, 238, 248, 0.72);
+    }
+    .skip-loader-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(25, 226, 200, 0.4);
+      background: rgba(25, 226, 200, 0.14);
+      color: #FFFFFF;
+      cursor: pointer;
+    }
+
     @media (max-width: 1024px) {
-      .item-row {
+      .hud-actions { display: none; }
+      .section-row {
         flex-direction: column;
         min-height: auto;
+        gap: 1.4rem;
       }
-      .model-box {
-        width: 100%;
+      .model-stage { min-height: 290px; width: 100%; }
+      .model-box { height: 290px; }
+      .astronaut-float-shell { height: 320px; }
+      .cosmos-pedestal-grid {
+        grid-template-columns: 1fr;
       }
+      .cosmic-pylon { display: none; }
+    }
+    @media (max-width: 640px) {
+      .about-stats-row,
+      .contact-info-chips,
+      .contact-row,
+      .loading-models-grid {
+        grid-template-columns: 1fr;
+      }
+      .lc-main-grid { grid-template-columns: 1fr; justify-items: center; }
+      .lc-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .skill-node-circle { width: 38px; height: 38px; font-size: 0.62rem; }
+      .skill-node-label { font-size: 0.56rem; }
+    }
+    @media print {
+      .no-print { display: none !important; }
     }
   `;
 
   return (
     <>
       <style>{styling}</style>
-      
+
+      {/* Model Preloader Overlay with Live Timer & Per-Model Timing */}
       <div className={`loading-overlay${isLoading ? ' visible' : ''}`}>
         <div className="loading-card">
-          <div className="loading-mark">✦</div>
-          <div className="loading-title">Gowsik B</div>
-          <div className="loading-subtitle">Loading portfolio experience...</div>
-          <div className="loading-bars">
-            <span />
-            <span />
-            <span />
+          <div className="loading-top">
+            <div>
+              <div className="loading-title">GOWSIK B</div>
+              <div className="loading-subtitle">
+                {totalLoadTimeMs !== null
+                  ? `All ${allItems.length} 3D models loaded in ${(totalLoadTimeMs / 1000).toFixed(2)}s`
+                  : `Preloading ${loadedCount} / ${allItems.length} 3D models (${overallPct}%)`}
+              </div>
+            </div>
+            <div className="loading-timer">{(elapsedMs / 1000).toFixed(2)}s</div>
+          </div>
+
+          <div className="loading-progress-track">
+            <div className="loading-progress-fill" style={{ width: `${overallPct}%` }} />
+          </div>
+
+          <div className="loading-models-grid">
+            {modelStates.map((m) => (
+              <div
+                key={m.name}
+                className={`loading-model-chip${m.status === 'loaded' ? ' loaded' : ''}`}
+              >
+                <span className="loading-model-left">
+                  <span
+                    className="loading-model-dot"
+                    style={{ background: m.glow, boxShadow: `0 0 8px ${m.glow}` }}
+                  />
+                  {m.name}
+                </span>
+                <span className="loading-model-time">
+                  {m.status === 'loaded'
+                    ? `${(m.durationMs / 1000).toFixed(2)}s ✓`
+                    : m.status === 'error'
+                    ? `${(m.durationMs / 1000).toFixed(2)}s !`
+                    : m.status === 'loading'
+                    ? `${Math.round(m.progress * 100)}% · ${(m.durationMs / 1000).toFixed(1)}s`
+                    : 'QUEUED'}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="loading-footer">
+            <span>B.Tech IT · Kongu Engineering College</span>
+            {canSkipLoader && totalLoadTimeMs === null && (
+              <button
+                type="button"
+                className="skip-loader-btn"
+                onClick={() => setIsLoading(false)}
+              >
+                Enter Portfolio →
+              </button>
+            )}
           </div>
         </div>
       </div>
 
+      <ResumeModal isOpen={resumeOpen} onClose={() => setResumeOpen(false)} />
+
       <div className="app-container">
         <SpaceBackground />
-        
-        <div className="scroll-container">
-          <div className="items-wrapper">
-            {allItems.map((item, index) => {
-              // Determine if model goes left or right
-              // Even indices (0, 2, 4...) = model on left, details on right
-              // Odd indices (1, 3, 5...) = model on right, details on left
-              const modelOnLeft = index % 2 === 0;
-              
-              const modelContent = (
-                <div className="model-container">
-                  <div className="model-box">
-                    {item.modelSrc && (
-                      <model-viewer
-                        src={item.modelSrc}
-                        alt={item.name}
-                        auto-rotate
-                        autoplay
-                        camera-controls
-                        disable-zoom
-                        interaction-prompt="none"
-                        exposure={item.name === 'Sun' ? '1.4' : item.name === 'Mars' || item.name === 'Saturn' || item.name === 'Neptune' ? '1.5' : '1.3'}
-                        shadow-intensity="0"
-                        field-of-view="30deg"
-                        camera-orbit="0deg 85deg 4.5m"
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          borderRadius: '0',
-                          background: 'transparent'
-                        }}
-                      />
-                    )}
+
+        <header className="top-hud">
+          <div className="hud-brand">
+            <span
+              className="hud-orb"
+              style={{
+                background: allItems[activeIndex]?.glow || '#19E2C8',
+                boxShadow: `0 0 12px ${allItems[activeIndex]?.glow || '#19E2C8'}`,
+              }}
+            />
+            <span className="hud-name">GOWSIK B</span>
+          </div>
+
+          <nav className="hud-nav" aria-label="Portfolio sections">
+            {ORDERED_MODELS.map((entry, idx) => (
+              <button
+                key={entry.key}
+                type="button"
+                className={`hud-pill${activeIndex === idx ? ' active' : ''}`}
+                onClick={() => scrollToSection(idx)}
+              >
+                <span className="hud-pill-dot" style={{ background: entry.data.glow }} />
+                {entry.navLabel}
+              </button>
+            ))}
+          </nav>
+
+          <div className="hud-actions">
+            <a
+              href={PROFILE.links.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hud-link"
+            >
+              GITHUB
+            </a>
+            <a
+              href={PROFILE.links.leetcode}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hud-link"
+            >
+              LEETCODE
+            </a>
+          </div>
+        </header>
+
+        <div ref={scrollContainerRef} className="scroll-container">
+          <div className="sections-wrapper">
+            {/* 00: HERO — SUN */}
+            <section
+              ref={(el) => {
+                rowRefs.current[0] = el;
+              }}
+              className="section-row"
+            >
+              <div className="model-stage">
+                <div
+                  ref={(el) => {
+                    modelBoxRefs.current[0] = el;
+                  }}
+                  className="model-box"
+                >
+                  <model-viewer
+                    ref={(el) => {
+                      modelViewerRefs.current[0] = el;
+                    }}
+                    src={allItems[0].modelSrc}
+                    alt="Sun"
+                    loading="eager"
+                    reveal="auto"
+                    auto-rotate
+                    autoplay
+                    camera-controls
+                    disable-zoom
+                    interaction-prompt="none"
+                    exposure="1.4"
+                    shadow-intensity="0"
+                    field-of-view="30deg"
+                    camera-orbit="0deg 85deg 4.3m"
+                  />
+                </div>
+              </div>
+
+              <div className="section-col">
+                <div className="section-eyebrow">PORTFOLIO UNIVERSE · KARAIKUDI, INDIA</div>
+                <h1 className="section-display">
+                  Gowsik <span className="accent-cyan">B</span>
+                </h1>
+                <div className="glass-panel">
+                  <p className="prose-copy">
+                    B.Tech Information Technology student at <strong>Kongu Engineering College</strong>{' '}
+                    (CGPA 8.51*). I build full-stack web applications, database-backed platforms,
+                    and real-time Edge AI solutions.
+                  </p>
+                  <div className="btn-row">
+                    <button type="button" className="c-btn" onClick={() => scrollToSection(1)}>
+                      Explore Portfolio ↓
+                    </button>
+                    <a
+                      href={PROFILE.links.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-ghost"
+                    >
+                      GitHub ↗
+                    </a>
+                    <a
+                      href={PROFILE.links.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-ghost"
+                    >
+                      LinkedIn ↗
+                    </a>
                   </div>
                 </div>
-              );
+              </div>
+            </section>
 
-              const detailsContent = (
-                <div className="details-box">
-                  <div className="item-header">
-                    <div 
-                      className="item-icon"
-                      style={{
-                        background: item.css,
-                        boxShadow: `0 4px 16px ${item.glow}40`
+            {/* 01: ABOUT — MERCURY (Image 1 Style) */}
+            <section
+              ref={(el) => {
+                rowRefs.current[1] = el;
+              }}
+              className="section-row"
+            >
+              <div className="section-col">
+                <div className="section-eyebrow">01 — ABOUT</div>
+                <h2 className="section-display">
+                  Exploring the <span className="accent-cyan">Cosmos</span>
+                </h2>
+                <div className="glass-panel">
+                  <p className="prose-copy">
+                    I&apos;m a motivated Information Technology undergraduate at Kongu Engineering
+                    College (2024–2028) seeking to apply programming and problem-solving skills in
+                    real-world software engineering environments.
+                  </p>
+                  <p className="prose-copy">
+                    My focus spans Full Stack Development and Database Management Systems — building
+                    practical products with React, Node.js, Flask, PostgreSQL, MongoDB, and Edge AI,
+                    while sharpening algorithmic thinking on LeetCode.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => setResumeOpen(true)}
+                  >
+                    ⬇ Download Resume
+                  </button>
+                </div>
+
+                <div className="about-stats-row">
+                  <div className="about-stat-card">
+                    <div className="about-stat-num">3+</div>
+                    <div className="about-stat-label">PROJECTS</div>
+                  </div>
+                  <div className="about-stat-card">
+                    <div className="about-stat-num">15+</div>
+                    <div className="about-stat-label">TECHNOLOGIES</div>
+                  </div>
+                  <div className="about-stat-card">
+                    <div className="about-stat-num" style={{ color: '#FFB84D' }}>
+                      8.51*
+                    </div>
+                    <div className="about-stat-label">B.TECH CGPA</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="model-stage">
+                <div
+                  ref={(el) => {
+                    modelBoxRefs.current[1] = el;
+                  }}
+                  className="model-box"
+                >
+                  <model-viewer
+                    ref={(el) => {
+                      modelViewerRefs.current[1] = el;
+                    }}
+                    src={allItems[1].modelSrc}
+                    alt="Mercury"
+                    loading="eager"
+                    reveal="auto"
+                    auto-rotate
+                    autoplay
+                    camera-controls
+                    disable-zoom
+                    interaction-prompt="none"
+                    exposure="1.3"
+                    shadow-intensity="0"
+                    field-of-view="30deg"
+                    camera-orbit="0deg 85deg 4.3m"
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* 02: SKILLS — VENUS (Image 2 Circular Orbital Ring + Filters) */}
+            <section
+              ref={(el) => {
+                rowRefs.current[2] = el;
+              }}
+              className="skills-section"
+            >
+              <SkillsArsenal
+                modelSrc={allItems[2].modelSrc}
+                modelBoxRef={(el) => {
+                  modelBoxRefs.current[2] = el;
+                }}
+                modelViewerRef={(el) => {
+                  modelViewerRefs.current[2] = el;
+                }}
+              />
+            </section>
+
+            {/* 03: PROJECTS — MARS (Image 3 Numbered Spotlight Style) */}
+            <section
+              ref={(el) => {
+                rowRefs.current[3] = el;
+              }}
+              className="projects-wrapper"
+            >
+              <div>
+                <div className="section-eyebrow centered">03 — PROJECTS</div>
+                <h2 className="section-display centered">
+                  Cosmic <span className="accent-cyan">Builds</span>
+                </h2>
+              </div>
+
+              <div className="section-row" style={{ minHeight: '420px', padding: 0 }}>
+                <div className="section-col">
+                  <div className="glass-panel">
+                    <div className="proj-number-row">
+                      <span className="proj-big-num">0{projectIndex + 1}</span>
+                      <span className="proj-accent-line" />
+                    </div>
+
+                    <h3 className="proj-spot-title">{activeProject.title}</h3>
+                    <p className="proj-spot-desc">{activeProject.bullets.join(' ')}</p>
+
+                    <div className="proj-stack-pills">
+                      {activeProject.stack.map((tech) => (
+                        <span key={tech} className="proj-pill">
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="proj-card-footer">
+                      <a
+                        href={activeProject.github}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-ghost"
+                      >
+                        View on GitHub ↗
+                      </a>
+
+                      <div className="proj-switcher">
+                        {projects.map((p, idx) => (
+                          <button
+                            key={p.title}
+                            type="button"
+                            className={`proj-num-btn${projectIndex === idx ? ' active' : ''}`}
+                            onClick={() => setProjectIndex(idx)}
+                          >
+                            0{idx + 1}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="model-stage">
+                  <div
+                    ref={(el) => {
+                      modelBoxRefs.current[3] = el;
+                    }}
+                    className="model-box"
+                  >
+                    <model-viewer
+                      ref={(el) => {
+                        modelViewerRefs.current[3] = el;
                       }}
+                      src={allItems[3].modelSrc}
+                      alt="Mars"
+                      loading="eager"
+                      reveal="auto"
+                      auto-rotate
+                      autoplay
+                      camera-controls
+                      disable-zoom
+                      interaction-prompt="none"
+                      exposure="1.45"
+                      shadow-intensity="0"
+                      field-of-view="30deg"
+                      camera-orbit="0deg 85deg 4.3m"
                     />
-                    <div className="item-info">
-                      <div className="item-category">{item.sub || 'PORTFOLIO'}</div>
-                      <div className="item-title" style={{ color: item.glow }}>
-                        {item.data.heading}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 04: LIVE LEETCODE — EARTH */}
+            <section
+              ref={(el) => {
+                rowRefs.current[4] = el;
+              }}
+              className="section-row"
+            >
+              <div className="model-stage">
+                <div
+                  ref={(el) => {
+                    modelBoxRefs.current[4] = el;
+                  }}
+                  className="model-box"
+                >
+                  <model-viewer
+                    ref={(el) => {
+                      modelViewerRefs.current[4] = el;
+                    }}
+                    src={allItems[4].modelSrc}
+                    alt="Earth"
+                    loading="eager"
+                    reveal="auto"
+                    auto-rotate
+                    autoplay
+                    camera-controls
+                    disable-zoom
+                    interaction-prompt="none"
+                    exposure="1.3"
+                    shadow-intensity="0"
+                    field-of-view="30deg"
+                    camera-orbit="0deg 85deg 4.3m"
+                  />
+                </div>
+              </div>
+
+              <div className="section-col">
+                <div className="section-eyebrow">04 — PROBLEM SOLVING</div>
+                <h2 className="section-display">
+                  Live <span className="accent-cyan">LeetCode</span>
+                </h2>
+                <div className="glass-panel lc-panel">
+                  <LiveLeetCode username={PROFILE.leetcodeUsername} />
+                </div>
+              </div>
+            </section>
+
+            {/* 05: EDUCATION — JUPITER */}
+            <section
+              ref={(el) => {
+                rowRefs.current[5] = el;
+              }}
+              className="section-row"
+            >
+              <div className="section-col">
+                <div className="section-eyebrow">05 — EDUCATION</div>
+                <h2 className="section-display">
+                  Academic <span className="accent-cyan">Orbit</span>
+                </h2>
+                <div className="glass-panel">
+                  <div className="clean-list">
+                    {PLANETS[4].data.education.map((edu) => (
+                      <div key={`${edu.degree}-${edu.period}`} className="clean-item-card">
+                        <div className="clean-item-top">
+                          <span className="clean-item-title">{edu.degree}</span>
+                          <span className="clean-item-badge">{edu.period}</span>
+                        </div>
+                        <div className="clean-item-sub">
+                          {edu.institution} · <strong>{edu.score}</strong>
+                        </div>
                       </div>
-                      <div className="item-subtitle">{item.name.toUpperCase()}</div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="model-stage">
+                <div
+                  ref={(el) => {
+                    modelBoxRefs.current[5] = el;
+                  }}
+                  className="model-box"
+                >
+                  <model-viewer
+                    ref={(el) => {
+                      modelViewerRefs.current[5] = el;
+                    }}
+                    src={allItems[5].modelSrc}
+                    alt="Jupiter"
+                    loading="eager"
+                    reveal="auto"
+                    auto-rotate
+                    autoplay
+                    camera-controls
+                    disable-zoom
+                    interaction-prompt="none"
+                    exposure="1.3"
+                    shadow-intensity="0"
+                    field-of-view="30deg"
+                    camera-orbit="0deg 85deg 4.3m"
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* 06: CERTIFICATIONS — SATURN */}
+            <section
+              ref={(el) => {
+                rowRefs.current[6] = el;
+              }}
+              className="section-row"
+            >
+              <div className="model-stage">
+                <div
+                  ref={(el) => {
+                    modelBoxRefs.current[6] = el;
+                  }}
+                  className="model-box"
+                >
+                  <model-viewer
+                    ref={(el) => {
+                      modelViewerRefs.current[6] = el;
+                    }}
+                    src={allItems[6].modelSrc}
+                    alt="Saturn"
+                    loading="eager"
+                    reveal="auto"
+                    auto-rotate
+                    autoplay
+                    camera-controls
+                    disable-zoom
+                    interaction-prompt="none"
+                    exposure="1.45"
+                    shadow-intensity="0"
+                    field-of-view="30deg"
+                    camera-orbit="0deg 85deg 4.3m"
+                  />
+                </div>
+              </div>
+
+              <div className="section-col">
+                <div className="section-eyebrow">06 — CERTIFICATIONS</div>
+                <h2 className="section-display">
+                  Verified <span className="accent-cyan">Training</span>
+                </h2>
+                <div className="glass-panel">
+                  <div className="clean-list">
+                    {PLANETS[5].data.certifications.map((cert) => (
+                      <div key={cert.title} className="clean-item-card">
+                        <div className="clean-item-top">
+                          <span className="clean-item-title">{cert.title}</span>
+                        </div>
+                        <div className="clean-item-sub" style={{ color: '#7CEFE2', marginBottom: 4 }}>
+                          {cert.issuer}
+                        </div>
+                        <div className="clean-item-sub">{cert.detail}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 07: ACHIEVEMENTS — URANUS (Image 4 Inspired, Original Cosmic Beacon Edition) */}
+            <section
+              ref={(el) => {
+                rowRefs.current[7] = el;
+              }}
+              className="honors-stage"
+            >
+              <div className="section-eyebrow centered">07 — ACHIEVEMENTS</div>
+              <h2 className="section-display centered">
+                Treasures of the <span className="accent-cyan">Cosmos</span>
+              </h2>
+
+              <div className="cosmos-pedestal-grid">
+                <div className="cosmic-pylon" aria-hidden="true">
+                  <span className="cosmic-pylon-beam" />
+                </div>
+
+                <div className="honors-center">
+                  <div className="holo-trophy-card">
+                    <div className="holo-top">
+                      <span className="holo-pill">{activeAchievement.badge}</span>
+                    </div>
+                    <div className="holo-body">
+                      <span className="holo-icon" aria-hidden="true">
+                        🏆
+                      </span>
+                      <div>
+                        <div className="holo-title">{activeAchievement.title}</div>
+                        <div className="holo-desc">{activeAchievement.detail}</div>
+                      </div>
                     </div>
                   </div>
-                  {item.data.desc && (
-                    <div className="description-box">{item.data.desc}</div>
-                  )}
-                  {item.data.items && (
-                    <div className="items-list">
-                      {item.data.items.map((itm, idx) => (
-                        <div key={idx} className="item-box">{itm}</div>
-                      ))}
-                    </div>
-                  )}
-                  {item.data.label1 && (
-                    <div className="metrics-grid">
-                      <div className="metric-card">
-                        <div className="metric-label">{item.data.label1}</div>
-                        <div className="metric-value" style={{ color: item.glow }}>
-                          {item.data.val1}
-                        </div>
-                      </div>
-                      <div className="metric-card">
-                        <div className="metric-label">{item.data.label2}</div>
-                        <div className="metric-value" style={{ color: item.glow }}>
-                          {item.data.val2}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  {item.data.tags && (
-                    <div className="tags-container">
-                      {item.data.tags.map((tag, idx) => (
-                        <span key={idx} className="tag">{tag}</span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
 
-              return (
-                <div key={`item-${index}`} className="item-row">
-                  {modelOnLeft ? (
-                    <>
-                      <div className="item-slot">
-                        {modelContent}
-                      </div>
-                      <div className="item-slot">
-                        {detailsContent}
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="item-slot">
-                        {detailsContent}
-                      </div>
-                      <div className="item-slot">
-                        {modelContent}
-                      </div>
-                    </>
-                  )}
+                  <div
+                    ref={(el) => {
+                      modelBoxRefs.current[7] = el;
+                    }}
+                    className="uranus-cradle model-box"
+                  >
+                    <model-viewer
+                      ref={(el) => {
+                        modelViewerRefs.current[7] = el;
+                      }}
+                      src={allItems[7].modelSrc}
+                      alt="Uranus"
+                      loading="eager"
+                      reveal="auto"
+                      auto-rotate
+                      autoplay
+                      camera-controls
+                      disable-zoom
+                      interaction-prompt="none"
+                      exposure="1.45"
+                      shadow-intensity="0"
+                      field-of-view="30deg"
+                      camera-orbit="0deg 85deg 4.3m"
+                    />
+                  </div>
+
+                  <div className="pagination-bar">
+                    <button
+                      type="button"
+                      className="page-arrow"
+                      aria-label="Previous achievement"
+                      onClick={() =>
+                        setAchievementIndex(
+                          (prev) => (prev - 1 + achievements.length) % achievements.length
+                        )
+                      }
+                    >
+                      ←
+                    </button>
+                    <div className="page-dots">
+                      {achievements.map((ach, idx) => (
+                        <button
+                          key={ach.title}
+                          type="button"
+                          aria-label={ach.title}
+                          className={`page-dot${achievementIndex === idx ? ' active' : ''}`}
+                          onClick={() => setAchievementIndex(idx)}
+                        />
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="page-arrow"
+                      aria-label="Next achievement"
+                      onClick={() =>
+                        setAchievementIndex((prev) => (prev + 1) % achievements.length)
+                      }
+                    >
+                      →
+                    </button>
+                  </div>
                 </div>
-              );
-            })}
+
+                <div className="cosmic-pylon" aria-hidden="true">
+                  <span className="cosmic-pylon-beam" />
+                </div>
+              </div>
+            </section>
+
+            {/* 08: AREAS OF INTEREST & SOFT SKILLS — NEPTUNE */}
+            <section
+              ref={(el) => {
+                rowRefs.current[8] = el;
+              }}
+              className="section-row"
+            >
+              <div className="model-stage">
+                <div
+                  ref={(el) => {
+                    modelBoxRefs.current[8] = el;
+                  }}
+                  className="model-box"
+                >
+                  <model-viewer
+                    ref={(el) => {
+                      modelViewerRefs.current[8] = el;
+                    }}
+                    src={allItems[8].modelSrc}
+                    alt="Neptune"
+                    loading="eager"
+                    reveal="auto"
+                    auto-rotate
+                    autoplay
+                    camera-controls
+                    disable-zoom
+                    interaction-prompt="none"
+                    exposure="1.45"
+                    shadow-intensity="0"
+                    field-of-view="30deg"
+                    camera-orbit="0deg 85deg 4.3m"
+                  />
+                </div>
+              </div>
+
+              <div className="section-col">
+                <div className="section-eyebrow">08 — INTERESTS & STRENGTHS</div>
+                <h2 className="section-display">
+                  Focus & <span className="accent-cyan">Soft Skills</span>
+                </h2>
+                <div className="glass-panel">
+                  <div className="clean-list">
+                    <div className="clean-item-card">
+                      <div className="clean-item-top">
+                        <span className="clean-item-title">Database Management Systems</span>
+                        <span className="clean-item-badge">AREA OF INTEREST</span>
+                      </div>
+                      <div className="clean-item-sub">
+                        Relational & NoSQL schema design with PostgreSQL and MongoDB.
+                      </div>
+                    </div>
+                    <div className="clean-item-card">
+                      <div className="clean-item-top">
+                        <span className="clean-item-title">Full Stack Development</span>
+                        <span className="clean-item-badge">AREA OF INTEREST</span>
+                      </div>
+                      <div className="clean-item-sub">
+                        Building responsive frontends in React & React Native with Node.js / Flask APIs.
+                      </div>
+                    </div>
+                    <div className="clean-item-card">
+                      <div className="clean-item-top">
+                        <span className="clean-item-title">Problem Solving & Communication</span>
+                        <span className="clean-item-badge">SOFT SKILLS</span>
+                      </div>
+                      <div className="clean-item-sub">
+                        Consistent DSA practice on LeetCode and 1st Prize national technical presenter.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 09: CONTACT US — FLOATING ZERO-GRAVITY ASTRONAUT */}
+            <section
+              ref={(el) => {
+                rowRefs.current[9] = el;
+              }}
+              className="section-row"
+            >
+              <div className="section-col">
+                <div className="section-eyebrow">09 — CONTACT US</div>
+                <h2 className="section-display">
+                  Let&apos;s <span className="accent-cyan">Connect</span>
+                </h2>
+                <div className="glass-panel">
+                  <div className="contact-info-chips">
+                    <div className="contact-chip">
+                      <div className="contact-chip-label">PHONE</div>
+                      <div className="contact-chip-val">{PROFILE.phone}</div>
+                    </div>
+                    <div className="contact-chip">
+                      <div className="contact-chip-label">EMAIL</div>
+                      <div className="contact-chip-val">{PROFILE.email}</div>
+                    </div>
+                    <div className="contact-chip">
+                      <div className="contact-chip-label">LOCATION</div>
+                      <div className="contact-chip-val">{PROFILE.location}</div>
+                    </div>
+                    <div className="contact-chip">
+                      <div className="contact-chip-label">PORTFOLIO</div>
+                      <div className="contact-chip-val">portfolio-vert-ten-25.vercel.app</div>
+                    </div>
+                  </div>
+
+                  <form className="contact-form-box" onSubmit={handleContactSubmit}>
+                    <div className="contact-row">
+                      <input
+                        type="text"
+                        className="c-input"
+                        placeholder="Your Name"
+                        value={contactForm.name}
+                        onChange={(e) =>
+                          setContactForm((prev) => ({ ...prev, name: e.target.value }))
+                        }
+                        required
+                      />
+                      <input
+                        type="email"
+                        className="c-input"
+                        placeholder="Your Email"
+                        value={contactForm.email}
+                        onChange={(e) =>
+                          setContactForm((prev) => ({ ...prev, email: e.target.value }))
+                        }
+                        required
+                      />
+                    </div>
+                    <textarea
+                      rows={3}
+                      className="c-input"
+                      style={{ resize: 'vertical' }}
+                      placeholder="Write a message about internships, collaborations, or projects..."
+                      value={contactForm.message}
+                      onChange={(e) =>
+                        setContactForm((prev) => ({ ...prev, message: e.target.value }))
+                      }
+                      required
+                    />
+                    <div className="btn-row">
+                      <button type="submit" className="c-btn">
+                        Send Message ↗
+                      </button>
+                      <button type="button" className="btn-ghost" onClick={handleCopyEmail}>
+                        {copiedEmail ? 'Email Copied ✓' : 'Copy Email'}
+                      </button>
+                    </div>
+                  </form>
+
+                  <div className="btn-row">
+                    <a
+                      href={PROFILE.links.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-ghost"
+                    >
+                      GitHub ↗
+                    </a>
+                    <a
+                      href={PROFILE.links.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-ghost"
+                    >
+                      LinkedIn ↗
+                    </a>
+                    <a
+                      href={PROFILE.links.leetcode}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-ghost"
+                    >
+                      LeetCode ↗
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {/* Floating Zero-Gravity Astronaut */}
+              <div className="model-stage">
+                <div className="astronaut-float-shell">
+                  <div className="astronaut-aura" aria-hidden="true" />
+                  <div className="astronaut-ring" aria-hidden="true" />
+                  <div
+                    ref={(el) => {
+                      modelBoxRefs.current[9] = el;
+                    }}
+                    className="model-box"
+                  >
+                    <model-viewer
+                      ref={(el) => {
+                        modelViewerRefs.current[9] = el;
+                      }}
+                      src={allItems[9].modelSrc}
+                      alt="Floating Astronaut — Contact"
+                      loading="eager"
+                      reveal="auto"
+                      auto-rotate
+                      autoplay
+                      camera-controls
+                      disable-zoom
+                      interaction-prompt="none"
+                      exposure="1.35"
+                      shadow-intensity="0"
+                      field-of-view="32deg"
+                      camera-orbit="0deg 78deg 3.4m"
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
       </div>

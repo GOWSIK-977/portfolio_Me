@@ -1,7 +1,56 @@
+export const PROFILE = {
+  name: 'GOWSIK B',
+  role: 'B.Tech Information Technology · Full Stack & AI Developer',
+  phone: '+91 8754912296',
+  email: 'gowsik977@gmail.com',
+  location: 'Karaikudi, Tamil Nadu, India',
+  leetcodeUsername: 'Gowsik_977',
+  links: {
+    github: 'https://github.com/GOWSIK-977',
+    linkedin: 'https://www.linkedin.com/in/gowsik-b-5205b532a',
+    leetcode: 'https://leetcode.com/u/Gowsik_977',
+    portfolio: 'https://portfolio-vert-ten-25.vercel.app',
+  },
+  objective:
+    'Motivated Information Technology fresher seeking an opportunity to apply programming and problem-solving skills in a professional environment. Eager to learn emerging technologies, contribute to innovative projects, and grow as a software professional.',
+};
+
+export const SUN_PROFILE = {
+  name: 'Sun',
+  sub: 'PORTFOLIO UNIVERSE · CAREER OBJECTIVE',
+  glow: '#FFC800',
+  css: 'radial-gradient(circle at 35% 35%, #FFF9B0, #FFD700 35%, #FF4500)',
+  modelSrc: '/models/sun/Sun_Animated.glb',
+  modelScale: 0.85,
+  cameraOrbit: '0deg 78deg 1.1m',
+  fieldOfView: '45deg',
+  data: {
+    heading: 'GOWSIK B',
+    desc: PROFILE.objective,
+    label1: 'Academic CGPA',
+    val1: '8.51* (Till 4th Sem)',
+    label2: 'Location',
+    val2: 'Karaikudi, Tamil Nadu',
+    items: [
+      'B.Tech Information Technology — Kongu Engineering College (2024–2028)',
+      'Areas of Interest: Full Stack Development & Database Management Systems',
+      'Soft Skills: Problem Solving & Communication',
+      '1st Prize Paper Presentation (EKNA’25) & SIH 2025 Participant (600+ teams)',
+    ],
+    links: [
+      { label: 'GitHub', url: PROFILE.links.github },
+      { label: 'LinkedIn', url: PROFILE.links.linkedin },
+      { label: 'LeetCode', url: PROFILE.links.leetcode },
+      { label: 'Live Site', url: PROFILE.links.portfolio },
+    ],
+    tags: ['Full Stack Development', 'DBMS', 'Edge AI & IoT', 'Problem Solving'],
+  },
+};
+
 export const PLANETS = [
   {
     name: 'Mercury',
-    sub: 'ABOUT ME',
+    sub: 'ABOUT & OBJECTIVE',
     size: 14,
     orbitR: 110,
     speed: 4.1,
@@ -12,26 +61,31 @@ export const PLANETS = [
     cameraOrbit: '0deg 78deg 1.1m',
     fieldOfView: '45deg',
     data: {
-      heading: 'Hello, World!',
-      desc: "I'm Gowsik, a third-year B.Tech Information Technology student at Kangu Engineering College with a passion for full-stack development, AI-powered applications, and practical software solutions.",
+      heading: 'Profile Overview',
+      desc: PROFILE.objective,
       label1: 'Location',
-      val1: 'Karukadu, Tamil Nadu',
-      label2: 'Focus',
-      val2: 'Full-stack & AI Apps',
+      val1: 'Karaikudi, TN, India',
+      label2: 'Degree',
+      val2: 'B.Tech IT (2024–2028)',
       items: [
-        'Strong foundation in Java, C++, and C programming',
-        'Experience building campus and civic applications',
-        'Skilled in teamwork, leadership, critical thinking, and time management',
-        'Driven to learn new technologies and build real-world software'
+        'Studying B.Tech Information Technology at Kongu Engineering College (CGPA: 8.51*)',
+        'Focused on Full Stack Development and Database Management Systems (DBMS)',
+        'Experienced in building Edge AI, IoT, React, Node.js, and Flask applications',
+        'Strong communicator with Typewriting English Senior (First Class)',
       ],
-      tags: ['IT Student', 'Fullstack Developer', 'AI Enthusiast', 'Student Leader'],
+      links: [
+        { label: 'github.com/GOWSIK-977', url: PROFILE.links.github },
+        { label: 'linkedin.com/in/gowsik-b', url: PROFILE.links.linkedin },
+        { label: 'leetcode.com/u/Gowsik_977', url: PROFILE.links.leetcode },
+      ],
+      tags: ['Information Technology', 'Full Stack', 'DBMS', 'Communication'],
       tc: '#B5A9A0',
-      tb: 'rgba(181, 169, 160, 0.15)'
-    }
+      tb: 'rgba(181, 169, 160, 0.15)',
+    },
   },
   {
     name: 'Venus',
-    sub: 'SKILLS',
+    sub: 'TECHNICAL SKILLS',
     size: 20,
     orbitR: 170,
     speed: 1.6,
@@ -42,22 +96,24 @@ export const PLANETS = [
     cameraOrbit: '0deg 78deg 1.1m',
     fieldOfView: '45deg',
     data: {
-      heading: 'Core Skills',
-      desc: 'Developing software skills through academic projects, technical problem solving, and student-led application builds.',
-      items: [
-        'Programming: Java, C++, C and object-oriented design',
-        'Web Development: HTML, CSS, JavaScript and responsive interfaces',
-        'AI Interest: AI-powered applications, generative AI experiments, and modern workflows',
-        'Soft Skills: Teamwork, time management, leadership and critical thinking'
+      heading: 'Tech Stack & Tools',
+      desc: 'Core languages, modern frontend & backend frameworks, relational/NoSQL databases, and deployment tools.',
+      skillGroups: [
+        { category: 'Programming Languages', skills: ['Java', 'C', 'Python'] },
+        { category: 'Frontend', skills: ['React.js', 'React Native', 'HTML', 'CSS'] },
+        { category: 'Backend', skills: ['Node.js', 'Flask'] },
+        { category: 'Database', skills: ['MongoDB', 'PostgreSQL'] },
+        { category: 'Tools & 3D', skills: ['Git', 'Vercel', 'Render', 'Three.js'] },
+        { category: 'Soft Skills & Core Focus', skills: ['Problem Solving', 'Communication', 'DBMS', 'Full Stack Development'] },
       ],
-      tags: ['Java', 'C++', 'Web Development', 'AI', 'Teamwork', 'Problem Solving'],
+      tags: ['Java', 'Python', 'React.js', 'Node.js', 'MongoDB', 'PostgreSQL', 'Three.js'],
       tc: '#E8C56D',
-      tb: 'rgba(232, 197, 109, 0.15)'
-    }
+      tb: 'rgba(232, 197, 109, 0.15)',
+    },
   },
   {
     name: 'Earth',
-    sub: 'EXPERIENCE',
+    sub: 'LIVE LEETCODE TELEMETRY',
     size: 22,
     orbitR: 235,
     speed: 1.0,
@@ -68,17 +124,14 @@ export const PLANETS = [
     cameraOrbit: '0deg 78deg 1.1m',
     fieldOfView: '45deg',
     data: {
-      heading: 'Student Experience',
-      desc: 'Third-year IT student building software projects, collaborating on campus teams, and applying practical programming skills.',
-      items: [
-        '📘 Third-year B.Tech IT student at Kangu Engineering College (2024–2028)',
-        '🧑‍💻 Built campus and civic application prototypes using Java, C++ and web technologies',
-        '🤝 Worked in small teams for project design, planning, and successful delivery',
-      ],
-      tags: ['IT Student', 'Academic Projects', 'Teamwork', 'Problem Solving'],
+      heading: 'DSA & Live LeetCode',
+      desc: 'Real-time problem solving telemetry synced directly from leetcode.com/u/Gowsik_977 — featuring orbital difficulty rings, acceptance metrics, and a 90-day submission star-map.',
+      isLeetCode: true,
+      leetcodeUsername: PROFILE.leetcodeUsername,
+      tags: ['LeetCode Live', 'Data Structures', 'Algorithms', 'Java', 'Python'],
       tc: '#4A9ECA',
-      tb: 'rgba(74, 158, 202, 0.15)'
-    }
+      tb: 'rgba(74, 158, 202, 0.15)',
+    },
   },
   {
     name: 'Mars',
@@ -93,19 +146,41 @@ export const PLANETS = [
     cameraOrbit: '0deg 78deg 1.05m',
     fieldOfView: '50deg',
     data: {
-      heading: 'Projects & Achievements',
-      desc: 'Student projects that reflect academic learning, practical problem solving, and application development.',
-      items: [
-        '🏛️ CivicConnect — SIH2025 civic engagement prototype for citizen service coordination',
-        '🗂️ Staff Duty Allocation — Automated staff scheduling and roster management tool',
-        '🌿 Virtual Herbal Garden — Interactive herbal learning application with plant insights',
-        '🧠 MindBlossom — Productivity and wellbeing app for students and learners',
-        '💻 Console App — Java/C++ command-line utility for development practice'
+      heading: 'Featured Projects',
+      desc: 'Hands-on engineering builds spanning Edge AI & IoT hardware integration, Smart India Hackathon civic analytics, and AYUSH web platforms.',
+      projects: [
+        {
+          title: 'Smart Blind Stick System',
+          bullets: [
+            'Developed an IoT-based smart navigation system for visually impaired individuals using real-time Edge AI object detection.',
+            'Implemented text-to-speech feedback, vibration alerts, GPS live location sharing, and emergency SOS broadcasting.',
+          ],
+          stack: ['Python', 'YOLOv8', 'React Native', 'IoT', 'Edge AI'],
+          github: 'https://github.com/GOWSIK-977/smart-blind-stick.git',
+        },
+        {
+          title: 'CivicConnect – Smart India Hackathon 2025',
+          bullets: [
+            'Developed an AI and data analytics-based platform for reporting and tracking urban infrastructure issues.',
+            'Enabled intelligent issue analysis and improved communication between citizens and responsible authorities.',
+          ],
+          stack: ['React.js', 'Node.js', 'MongoDB', 'AI', 'Data Analytics'],
+          github: 'https://github.com/GOWSIK-977/Civic_Connect.git',
+        },
+        {
+          title: 'Virtual Herbal Garden',
+          bullets: [
+            'Developed an interactive web application providing digital access to herbal plants and AYUSH medicinal information.',
+            'Integrated medicinal plant details, nearby shop locations, and an AI chatbot for interactive plant guidance.',
+          ],
+          stack: ['HTML', 'CSS', 'JavaScript', 'Python', 'Flask'],
+          github: 'https://github.com/GOWSIK-977/Herbal_Garden.git',
+        },
       ],
-      tags: ['Java', 'C++', 'Web', 'AI', 'Student Project'],
+      tags: ['YOLOv8', 'React Native', 'React.js', 'Node.js', 'Flask', 'MongoDB'],
       tc: '#D4614A',
-      tb: 'rgba(212, 97, 74, 0.15)'
-    }
+      tb: 'rgba(212, 97, 74, 0.15)',
+    },
   },
   {
     name: 'Jupiter',
@@ -120,22 +195,36 @@ export const PLANETS = [
     cameraOrbit: '0deg 78deg 2.2m',
     fieldOfView: '40deg',
     data: {
-      heading: 'Academic Journey',
-      desc: 'A dedicated third-year IT student with strong academic performance and practical software development interests.',
-      items: [
-        '🎓 B.Tech Information Technology — Kangu Engineering College (2024–2028)',
-        '📍 Currently in 3rd year, building full-stack and AI-capable applications',
-        '🏫 Higher Secondary — Sathyamatha Matric Hr. Sec. School (2022–2024)',
-        '📈 Scored 98/100 in HSE and strengthened computing fundamentals'
+      heading: 'Academic Background',
+      desc: 'Consistent academic performance across undergraduate Information Technology studies and higher secondary schooling.',
+      education: [
+        {
+          degree: 'B.Tech Information Technology',
+          institution: 'Kongu Engineering College',
+          period: '2024–2028',
+          score: 'CGPA: 8.51* (Till 4th Semester)',
+        },
+        {
+          degree: 'Higher Secondary (HSC)',
+          institution: 'Sahayamatha Matric Hr. Sec. School',
+          period: '2022–2024',
+          score: '88%',
+        },
+        {
+          degree: 'Secondary (SSLC)',
+          institution: 'Sahayamatha Matric Hr. Sec. School',
+          period: '2021–2022',
+          score: '89.2%',
+        },
       ],
-      tags: ['B.Tech IT', '3rd Year Student', 'High Scorer', 'Academic Projects'],
+      tags: ['Kongu Engineering College', 'CGPA 8.51*', 'B.Tech IT', '2024–2028'],
       tc: '#D4A060',
-      tb: 'rgba(212, 160, 96, 0.15)'
-    }
+      tb: 'rgba(212, 160, 96, 0.15)',
+    },
   },
   {
     name: 'Saturn',
-    sub: 'GOALS',
+    sub: 'CERTIFICATIONS',
     size: 34,
     orbitR: 580,
     speed: 0.034,
@@ -147,17 +236,29 @@ export const PLANETS = [
     cameraOrbit: '0deg 75deg 2.5m',
     fieldOfView: '38deg',
     data: {
-      heading: 'Future Goals',
-      desc: 'Ambitions for college, internship experience, and early career growth in software engineering.',
-      items: [
-        '🌟 Short-term: Secure an internship and build portfolio-ready projects',
-        '🚀 Mid-term: Complete B.Tech with strong software and AI experience',
-        '🌍 Long-term: Start a career as a product-focused software engineer'
+      heading: 'Certifications & Training',
+      desc: 'Focused non-formal coursework strengthening algorithmic data structures and business intelligence analytics.',
+      certifications: [
+        {
+          title: 'Advanced Data Structures',
+          issuer: 'Non-Formal Course, Kongu Engineering College',
+          detail: 'Algorithmic problem solving, trees, graphs, and complexity analysis.',
+        },
+        {
+          title: 'Power BI (30 Hours)',
+          issuer: 'Non-Formal Course, Kongu Engineering College',
+          detail: 'Data modeling, interactive dashboards, and analytics visualization.',
+        },
+        {
+          title: 'Typewriting English Senior — First Class',
+          issuer: 'Government of Tamil Nadu (Aug 2023)',
+          detail: 'Certified high-speed English typing proficiency.',
+        },
       ],
-      tags: ['Internship Ready', 'Product Development', 'AI Learning', 'Career Growth'],
+      tags: ['Advanced Data Structures', 'Power BI', '30 Hours', 'KEC'],
       tc: '#D4C090',
-      tb: 'rgba(212, 192, 144, 0.15)'
-    }
+      tb: 'rgba(212, 192, 144, 0.15)',
+    },
   },
   {
     name: 'Uranus',
@@ -172,21 +273,48 @@ export const PLANETS = [
     cameraOrbit: '0deg 78deg 1.3m',
     fieldOfView: '45deg',
     data: {
-      heading: 'Highlights',
-      desc: 'Academic and project achievements that demonstrate dedication, skill, and growth.',
-      items: [
-        '🎓 Scored 98/100 in Higher Secondary Examination',
-        '🏅 Selected for SIH2025 participation with CivicConnect',
-        '💡 Delivered five+ academic and campus projects in Java, C++, and web development'
+      heading: 'Hackathons & Honors',
+      desc: 'Recognitions across national-level paper presentations, hackathons, and technical events.',
+      achievements: [
+        {
+          badge: '1ST PRIZE · OCT 2025',
+          title: "EKNA'25 National Level Techno Cultural Fest",
+          detail: '1st Prize in Paper Presentation at Anna University Regional Campus, Coimbatore.',
+        },
+        {
+          badge: 'SIH 2025 · 600+ TEAMS',
+          title: 'Smart India Hackathon 2025',
+          detail: 'Participated at the college level among 600+ competing teams with CivicConnect.',
+        },
+        {
+          badge: 'HACKATHON · JAN 2026',
+          title: 'BALANCE-BYTES 7H Hackathon',
+          detail: 'Built rapid prototype solutions at Kongu Engineering College.',
+        },
+        {
+          badge: 'HACKATHON · DEC 2025',
+          title: 'Madathon 8H Hackathon',
+          detail: '8-hour intensive engineering sprint at Kongu Engineering College.',
+        },
+        {
+          badge: 'TECHNICAL · MAR 2026',
+          title: 'Technical Paper & Project Events',
+          detail: 'Presented at Government College of Engineering, Salem.',
+        },
+        {
+          badge: 'FIRST CLASS · AUG 2023',
+          title: 'Typewriting English Senior',
+          detail: 'Certified First Class by the Government of Tamil Nadu.',
+        },
       ],
-      tags: ['High Scorer', 'Project Builder', 'SIH2025', 'Student Achiever'],
+      tags: ["EKNA'25 Winner", 'SIH 2025', 'Hackathons', 'GCE Salem'],
       tc: '#7FCDCD',
-      tb: 'rgba(127, 205, 205, 0.15)'
-    }
+      tb: 'rgba(127, 205, 205, 0.15)',
+    },
   },
   {
     name: 'Neptune',
-    sub: 'INTERESTS',
+    sub: 'INTERESTS & SOFT SKILLS',
     size: 26,
     orbitR: 810,
     speed: 0.006,
@@ -197,17 +325,22 @@ export const PLANETS = [
     cameraOrbit: '0deg 78deg 1.3m',
     fieldOfView: '45deg',
     data: {
-      heading: 'Beyond Work',
-      desc: 'What fuels my creativity outside of standard programming hours.',
+      heading: 'Areas of Interest & Strengths',
+      desc: 'Core engineering domains and interpersonal strengths driving continuous growth as a software developer.',
+      label1: 'Primary Domain',
+      val1: 'Full Stack Development',
+      label2: 'Data Layer',
+      val2: 'Database Management Systems',
       items: [
-        '🎵 Music production — electronic synthesis and DAW tracks',
-        '📷 Urban photography — astrophotography and night views',
-        '🌱 Low-carbon web engineering — building sustainable web systems'
+        'Database Management Systems — Schema design, SQL/PostgreSQL & MongoDB data modeling',
+        'Full Stack Development — End-to-end React, Node.js, Flask, and cloud deployment on Vercel & Render',
+        'Problem Solving — Regular algorithmic practice on LeetCode & competitive hackathons',
+        'Communication — National-level 1st prize technical paper presenter & team collaborator',
       ],
-      tags: ['Music', 'Photography', 'Green Tech', 'AI Research'],
+      tags: ['DBMS', 'Full Stack Development', 'Problem Solving', 'Communication'],
       tc: '#5B8EE6',
-      tb: 'rgba(91, 142, 230, 0.15)'
-    }
+      tb: 'rgba(91, 142, 230, 0.15)',
+    },
   },
   {
     name: 'Pluto',
@@ -222,28 +355,35 @@ export const PLANETS = [
     cameraOrbit: '0deg 78deg auto',
     fieldOfView: '50deg',
     data: {
-      heading: 'Let\'s Connect',
-      desc: 'Available for internships, student collaborations, and entry-level development opportunities.',
-      label1: 'Availability',
-      val1: 'Open for internships',
-      label2: 'Timezone',
-      val2: 'IST (UTC +5:30)',
+      heading: "Let's Connect",
+      desc: 'Open to software engineering internships, full-stack projects, and collaborative developer opportunities.',
+      isContact: true,
+      label1: 'Phone',
+      val1: PROFILE.phone,
+      label2: 'Email',
+      val2: PROFILE.email,
       items: [
-        '📧 gowsik.b24@gmail.com',
-        '📍 Karukadu, Tamil Nadu',
-        '💼 LinkedIn | GitHub'
+        `📞 ${PROFILE.phone}`,
+        `📧 ${PROFILE.email}`,
+        `📍 ${PROFILE.location}`,
       ],
-      tags: ['Student Roles', 'Internships', 'Campus Projects', 'Learning Ready'],
+      links: [
+        { label: 'GitHub', url: PROFILE.links.github },
+        { label: 'LinkedIn', url: PROFILE.links.linkedin },
+        { label: 'LeetCode', url: PROFILE.links.leetcode },
+        { label: 'Portfolio', url: PROFILE.links.portfolio },
+      ],
+      tags: ['Open to Internships', 'Karaikudi, India', 'Full Stack', 'Software Fresher'],
       tc: '#BDA8CA',
-      tb: 'rgba(189, 168, 202, 0.15)'
-    }
-  }
+      tb: 'rgba(189, 168, 202, 0.15)',
+    },
+  },
 ];
 
 export const SUN_DATA = {
-  heading: 'Gowsik | Portfolio Universe',
-  desc: 'Explore sections by clicking orbiting planets. Zoom in to view full-stack student projects, academic milestones, and resume-aligned portfolio highlights.',
+  heading: 'Gowsik B | Portfolio Universe',
+  desc: PROFILE.objective,
   sub: 'PORTFOLIO DIRECTORY NAVIGATION',
   tc: '#FFD700',
-  tb: 'rgba(255, 215, 0, 0.15)'
+  tb: 'rgba(255, 215, 0, 0.15)',
 };
