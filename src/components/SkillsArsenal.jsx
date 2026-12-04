@@ -18,112 +18,133 @@ const SKILL_NODES = [
   { name: 'Three.js', category: 'Tools', short: '3D', color: '#7ECEF4' },
 ];
 
-const FILTERS = ['All', 'Languages', 'Frontend', 'Backend & DB', 'Tools'];
+// Double-arc coordinates (( Mars )) around center (0, 0) in px
+function computeArcPositions(count, side, rx, ry) {
+  if (count === 0) return [];
+  const spreadDeg = count <= 1 ? 0 : count === 2 ? 36 : count === 3 ? 68 : 78;
+  const baseAngle = side === 'left' ? 180 : 0;
+  const startDeg = baseAngle - spreadDeg / 2;
+  const step = count > 1 ? spreadDeg / (count - 1) : 0;
 
-export default function SkillsArsenal({ modelSrc, modelBoxRef, modelViewerRef, eyebrow = '03 — SKILLS', planetName = 'Mars' }) {
-  const [activeFilter, setActiveFilter] = useState('All');
+  return Array.from({ length: count }, (_, idx) => {
+    const rad = ((startDeg + idx * step) * Math.PI) / 180;
+    return {
+      x: Math.round(Math.cos(rad) * rx),
+      y: Math.round(Math.sin(rad) * ry),
+      dur: (4.6 + ((idx * 7) % 5) * 0.4).toFixed(1),
+      delay: (-0.6 - ((idx * 11) % 7) * 0.55).toFixed(2),
+    };
+  });
+}
+
+export default function SkillsArsenal({
+  modelSrc,
+  modelBoxRef,
+  modelViewerRef,
+  eyebrow = '03 — SKILLS',
+  planetName = 'Mars',
+}) {
   const [hoveredSkill, setHoveredSkill] = useState(null);
 
-  const visibleNodes = useMemo(() => {
-    if (activeFilter === 'All') return SKILL_NODES;
-    return SKILL_NODES.filter((s) => s.category === activeFilter);
-  }, [activeFilter]);
+  const placedArcNodes = useMemo(() => {
+    const leftInner = SKILL_NODES.slice(0, 4);
+    const rightInner = SKILL_NODES.slice(4, 8);
+    const rest = SKILL_NODES.slice(8);
+    const outerHalf = Math.ceil(rest.length / 2);
+    const leftOuter = rest.slice(0, outerHalf);
+    const rightOuter = rest.slice(outerHalf);
+
+    const groups = [
+      { nodes: leftInner, coords: computeArcPositions(leftInner.length, 'left', 265, 205) },
+      { nodes: rightInner, coords: computeArcPositions(rightInner.length, 'right', 265, 205) },
+      { nodes: leftOuter, coords: computeArcPositions(leftOuter.length, 'left', 420, 230) },
+      { nodes: rightOuter, coords: computeArcPositions(rightOuter.length, 'right', 420, 230) },
+    ];
+
+    return groups.flatMap(({ nodes, coords }) =>
+      nodes.map((skill, idx) => ({
+        skill,
+        pos: coords[idx],
+      }))
+    );
+  }, []);
 
   return (
     <div className="arsenal-wrap">
       <div className="section-eyebrow centered">{eyebrow}</div>
       <h2 className="section-display centered">
-        My <span className="accent-cyan">Arsenal</span>
+        Building the <span className="accent-cyan">Universe</span>
       </h2>
-      <p className="arsenal-sub">
-        Core programming languages, full-stack frameworks, databases, and 3D deployment tools.
-      </p>
 
-      <div className="arsenal-filters" role="tablist" aria-label="Skill categories">
-        {FILTERS.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={activeFilter === tab}
-            className={`arsenal-tab${activeFilter === tab ? ' active' : ''}`}
-            onClick={() => setActiveFilter(tab)}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      {/* Circular Orbital Ring (Image 2 Inspired, Space Centerpiece) */}
-      <div className="arsenal-stage">
-        <div className="arsenal-ring-track" />
-        <div className="arsenal-ring-track inner" />
-
-        {/* Center 3D Planet (scroll-animated via shared refs) */}
-        <div ref={modelBoxRef} className="arsenal-center-planet model-box">
-          {modelSrc && (
-            <model-viewer
-              ref={modelViewerRef}
-              src={modelSrc}
-              alt={`${planetName} — Technical Skills`}
-              loading="eager"
-              reveal="auto"
-              auto-rotate
-              autoplay
-              camera-controls
-              disable-zoom
-              interaction-prompt="none"
-              exposure="1.35"
-              shadow-intensity="0"
-              field-of-view="30deg"
-              camera-orbit="0deg 85deg 4.1m"
-              style={{
-                width: '100%',
-                height: '100%',
-                background: 'transparent',
-              }}
-            />
-          )}
+      {/* Center Full Mars + Double-Arc Floating Space Constellations (( Mars )) */}
+      <div className="constellation-stage">
+        <div className="constellation-center">
+          <div className="constellation-mars-aura" aria-hidden="true" />
+          <div ref={modelBoxRef} className="constellation-mars-box model-box">
+            {modelSrc && (
+              <model-viewer
+                ref={modelViewerRef}
+                src={modelSrc}
+                alt={`${planetName} — Technical Skills`}
+                loading="eager"
+                reveal="auto"
+                auto-rotate
+                autoplay
+                camera-controls
+                disable-zoom
+                interaction-prompt="none"
+                exposure="1.35"
+                shadow-intensity="0"
+                field-of-view="30deg"
+                camera-orbit="0deg 85deg auto"
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  background: 'transparent',
+                }}
+              />
+            )}
+          </div>
         </div>
 
-        {/* Orbital Skill Badges */}
-        {visibleNodes.map((skill, idx) => {
-          const angle = (idx / visibleNodes.length) * Math.PI * 2 - Math.PI / 2;
-          const radiusPct = 42; // % from center of square stage
-          const leftPct = 50 + Math.cos(angle) * radiusPct;
-          const topPct = 50 + Math.sin(angle) * radiusPct;
-          const isHovered = hoveredSkill?.name === skill.name;
-
-          return (
-            <button
-              key={skill.name}
-              type="button"
-              className={`skill-orbit-node${isHovered ? ' hovered' : ''}`}
-              style={{
-                left: `${leftPct.toFixed(2)}%`,
-                top: `${topPct.toFixed(2)}%`,
-                '--node-color': skill.color,
-              }}
-              onMouseEnter={() => setHoveredSkill(skill)}
-              onMouseLeave={() => setHoveredSkill(null)}
-              onFocus={() => setHoveredSkill(skill)}
-              onBlur={() => setHoveredSkill(null)}
-            >
-              <span className="skill-node-circle" style={{ color: skill.color }}>
-                {skill.short}
-              </span>
-              <span className="skill-node-label">{skill.name}</span>
-            </button>
-          );
-        })}
+        <div className="constellation-arcs-layer">
+          {placedArcNodes.map(({ skill, pos }) => {
+            const isHovered = hoveredSkill?.name === skill.name;
+            return (
+              <div
+                key={skill.name}
+                className="skill-float-slot"
+                style={{
+                  '--arc-x': `${pos.x}px`,
+                  '--arc-y': `${pos.y}px`,
+                  '--float-dur': `${pos.dur}s`,
+                  '--float-delay': `${pos.delay}s`,
+                }}
+              >
+                <button
+                  type="button"
+                  className={`skill-float-node${isHovered ? ' hovered' : ''}`}
+                  style={{ '--node-color': skill.color }}
+                  onMouseEnter={() => setHoveredSkill(skill)}
+                  onMouseLeave={() => setHoveredSkill(null)}
+                  onFocus={() => setHoveredSkill(skill)}
+                  onBlur={() => setHoveredSkill(null)}
+                >
+                  <span className="skill-node-circle" style={{ color: skill.color }}>
+                    {skill.short}
+                  </span>
+                  <span className="skill-node-label">{skill.name}</span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <div className="arsenal-caption">
         {hoveredSkill
           ? `${hoveredSkill.name} · ${hoveredSkill.category}`
-          : `${visibleNodes.length} technologies${
-              activeFilter !== 'All' ? ` in ${activeFilter}` : ''
-            } · Hover or filter to inspect`}
+          : `${SKILL_NODES.length} technologies · Hover to inspect`}
       </div>
     </div>
   );

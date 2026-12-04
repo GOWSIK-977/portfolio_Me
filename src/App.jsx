@@ -240,11 +240,13 @@ export default function App() {
             const dist =
               key === 'pluto'
                 ? '3.4m'
-                : key === 'mars'
-                  ? '3.9m'
-                  : key === 'rocket' || key === 'spaceship' || key === 'uranus' || key === 'neptune'
-                    ? 'auto'
-                    : '4.3m';
+                : key === 'mars' ||
+                    key === 'rocket' ||
+                    key === 'spaceship' ||
+                    key === 'uranus' ||
+                    key === 'neptune'
+                  ? 'auto'
+                  : '4.3m';
             mvEl.setAttribute('camera-orbit', `${az.toFixed(1)}deg ${polar.toFixed(1)}deg ${dist}`);
 
             if (key === 'uranus' && moonViewerRef.current) {
@@ -705,79 +707,100 @@ export default function App() {
       color: #FFFFFF;
       box-shadow: 0 0 18px rgba(25, 226, 200, 0.25);
     }
-    .arsenal-stage {
-      position: relative;
-      width: min(92vw, 540px);
-      height: min(92vw, 540px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .arsenal-ring-track {
-      position: absolute;
-      inset: 8%;
-      border-radius: 50%;
-      border: 1px dashed rgba(25, 226, 200, 0.25);
-      pointer-events: none;
-      animation: orbitSpin 48s linear infinite;
-    }
-    .arsenal-ring-track.inner {
-      inset: 22%;
-      border-style: solid;
-      border-color: rgba(126, 206, 244, 0.12);
-      animation-direction: reverse;
-      animation-duration: 36s;
-    }
     @keyframes orbitSpin {
       to { transform: rotate(360deg); }
     }
-    .arsenal-center-planet {
-      width: 44%;
-      height: 44%;
-      border-radius: 50%;
+    .constellation-stage {
+      position: relative;
+      width: 100%;
+      max-width: 1120px;
+      height: 530px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .constellation-center {
+      position: relative;
+      width: 410px;
+      height: 410px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       z-index: 2;
     }
-    .skill-orbit-node {
+    .constellation-mars-aura {
       position: absolute;
+      width: 390px;
+      height: 390px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(212, 97, 74, 0.24) 0%, rgba(25, 226, 200, 0.1) 50%, transparent 72%);
+      filter: blur(22px);
+      pointer-events: none;
+    }
+    .constellation-mars-box {
+      width: 410px;
+      height: 410px;
+      z-index: 2;
+    }
+    .constellation-arcs-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .skill-float-slot {
+      position: absolute;
+      left: calc(50% + var(--arc-x, 0px));
+      top: calc(50% + var(--arc-y, 0px));
       transform: translate(-50%, -50%);
+      pointer-events: auto;
+    }
+    .skill-float-node {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
       background: none;
       border: none;
       cursor: pointer;
-      z-index: 4;
+      animation: skillSpaceFloat var(--float-dur, 5s) ease-in-out var(--float-delay, 0s) infinite;
       transition: transform 0.25s ease;
     }
-    .skill-orbit-node:hover,
-    .skill-orbit-node.hovered {
-      transform: translate(-50%, -50%) scale(1.16);
+    @keyframes skillSpaceFloat {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -14px, 0); }
+    }
+    .skill-float-node:hover,
+    .skill-float-node.hovered {
+      animation-play-state: paused;
+      transform: translate3d(0, -6px, 0) scale(1.18);
       z-index: 6;
     }
     .skill-node-circle {
-      width: 48px;
-      height: 48px;
+      width: 54px;
+      height: 54px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(6, 20, 38, 0.92);
-      border: 2px solid #19E2C8;
-      box-shadow: 0 0 16px rgba(25, 226, 200, 0.28);
+      background: rgba(6, 20, 38, 0.88);
+      border: 2px solid rgba(25, 226, 200, 0.72);
+      box-shadow: 0 0 18px rgba(25, 226, 200, 0.28);
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.72rem;
+      font-size: 0.76rem;
       font-weight: 800;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
     }
-    .skill-orbit-node:hover .skill-node-circle {
-      box-shadow: 0 0 22px var(--node-color, #19E2C8);
+    .skill-float-node:hover .skill-node-circle,
+    .skill-float-node.hovered .skill-node-circle {
+      box-shadow: 0 0 24px var(--node-color, #19E2C8);
       border-color: var(--node-color, #19E2C8);
     }
     .skill-node-label {
-      font-size: 0.66rem;
+      font-size: 0.7rem;
       font-weight: 600;
-      color: rgba(232, 241, 248, 0.9);
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+      color: rgba(232, 241, 248, 0.92);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
       white-space: nowrap;
     }
     .arsenal-caption {
@@ -973,12 +996,15 @@ export default function App() {
       font-size: 0.74rem;
       font-weight: 700;
       letter-spacing: 0.14em;
-      color: #8CF5EA;
+      color: #9CFBF0;
       background: rgba(25, 226, 200, 0.14);
-      border: 1px solid rgba(25, 226, 200, 0.45);
+      border: 1px solid rgba(25, 226, 200, 0.75);
       padding: 5px 14px;
       border-radius: 999px;
-      text-shadow: 0 1px 6px rgba(2, 6, 18, 0.9);
+      box-shadow:
+        0 0 14px rgba(25, 226, 200, 0.35),
+        inset 0 0 10px rgba(25, 226, 200, 0.16);
+      text-shadow: 0 0 10px rgba(25, 226, 200, 0.85);
     }
     .holo-body {
       display: flex;
@@ -1010,23 +1036,26 @@ export default function App() {
       font-family: 'Syne', sans-serif;
       font-size: clamp(1.32rem, 2.2vw, 1.68rem);
       font-weight: 800;
-      color: #FFFFFF;
+      color: #A8FFF4;
       margin-bottom: 0.45rem;
       line-height: 1.25;
-      text-shadow: 0 2px 16px rgba(2, 6, 18, 0.96), 0 0 22px rgba(25, 226, 200, 0.22);
+      text-shadow:
+        0 0 8px rgba(25, 226, 200, 0.85),
+        0 0 20px rgba(25, 226, 200, 0.55),
+        0 0 38px rgba(91, 142, 230, 0.45),
+        0 2px 10px rgba(2, 6, 18, 0.95);
     }
     .holo-desc {
       font-family: 'Space Grotesk', sans-serif;
       font-size: 1.02rem;
       line-height: 1.65;
-      color: #E8F4FF;
+      color: #C4F5FF;
       max-width: 460px;
       margin: 0 auto;
-      text-shadow: 0 2px 14px rgba(2, 6, 18, 0.98);
-    }
-    .uranus-cradle {
-      width: 240px;
-      height: 220px;
+      text-shadow:
+        0 0 8px rgba(126, 206, 244, 0.55),
+        0 0 18px rgba(25, 226, 200, 0.35),
+        0 2px 12px rgba(2, 6, 18, 0.96);
     }
     .pagination-bar {
       display: flex;
@@ -1675,6 +1704,29 @@ export default function App() {
         grid-template-columns: 1fr;
       }
       .milestone-planet-box { height: 280px; }
+      .constellation-stage {
+        height: auto;
+        flex-direction: column;
+        gap: 1.35rem;
+        padding: 0.5rem 0;
+      }
+      .constellation-center,
+      .constellation-mars-box {
+        width: 280px;
+        height: 280px;
+      }
+      .constellation-arcs-layer {
+        position: static;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1.3rem 1.45rem;
+        pointer-events: auto;
+      }
+      .skill-float-slot {
+        position: static;
+        transform: none;
+      }
     }
     @media (max-width: 640px) {
       .about-stats-row,
