@@ -21,7 +21,7 @@ const SKILL_NODES = [
 // Double-arc coordinates (( Mars )) around center (0, 0) in px
 function computeArcPositions(count, side, rx, ry) {
   if (count === 0) return [];
-  const spreadDeg = count <= 1 ? 0 : count === 2 ? 36 : count === 3 ? 68 : 78;
+  const spreadDeg = count <= 1 ? 0 : count === 2 ? 36 : count === 3 ? 64 : 74;
   const baseAngle = side === 'left' ? 180 : 0;
   const startDeg = baseAngle - spreadDeg / 2;
   const step = count > 1 ? spreadDeg / (count - 1) : 0;
@@ -55,10 +55,10 @@ export default function SkillsArsenal({
     const rightOuter = rest.slice(outerHalf);
 
     const groups = [
-      { nodes: leftInner, coords: computeArcPositions(leftInner.length, 'left', 265, 205) },
-      { nodes: rightInner, coords: computeArcPositions(rightInner.length, 'right', 265, 205) },
-      { nodes: leftOuter, coords: computeArcPositions(leftOuter.length, 'left', 420, 230) },
-      { nodes: rightOuter, coords: computeArcPositions(rightOuter.length, 'right', 420, 230) },
+      { nodes: leftInner, coords: computeArcPositions(leftInner.length, 'left', 305, 205) },
+      { nodes: rightInner, coords: computeArcPositions(rightInner.length, 'right', 305, 205) },
+      { nodes: leftOuter, coords: computeArcPositions(leftOuter.length, 'left', 465, 230) },
+      { nodes: rightOuter, coords: computeArcPositions(rightOuter.length, 'right', 465, 230) },
     ];
 
     return groups.flatMap(({ nodes, coords }) =>

@@ -713,7 +713,7 @@ export default function App() {
     .constellation-stage {
       position: relative;
       width: 100%;
-      max-width: 1120px;
+      max-width: 1180px;
       height: 530px;
       display: flex;
       align-items: center;
@@ -1690,6 +1690,11 @@ export default function App() {
       box-shadow: 0 0 16px rgba(25, 226, 200, 0.3);
     }
 
+    @media (max-width: 1160px) {
+      .constellation-arcs-layer {
+        transform: scale(0.88);
+      }
+    }
     @media (max-width: 1024px) {
       .hud-actions { display: none; }
       .section-row {
