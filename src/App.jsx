@@ -227,7 +227,7 @@ export default function App() {
                 ? '3.4m'
                 : key === 'mars'
                   ? '3.9m'
-                  : key === 'rocket' || key === 'spaceship'
+                  : key === 'rocket' || key === 'spaceship' || key === 'uranus' || key === 'neptune'
                     ? 'auto'
                     : '4.3m';
             mvEl.setAttribute('camera-orbit', `${az.toFixed(1)}deg ${polar.toFixed(1)}deg ${dist}`);
@@ -2284,10 +2284,10 @@ export default function App() {
                       camera-controls
                       disable-zoom
                       interaction-prompt="none"
-                      exposure="1.45"
+                      exposure="1.0"
                       shadow-intensity="0"
                       field-of-view="30deg"
-                      camera-orbit="0deg 85deg 4.3m"
+                      camera-orbit="0deg 85deg auto"
                     />
                   </div>
 
@@ -2361,10 +2361,11 @@ export default function App() {
                     camera-controls
                     disable-zoom
                     interaction-prompt="none"
-                    exposure="1.45"
+                    exposure="1.0"
                     shadow-intensity="0"
                     field-of-view="30deg"
-                    camera-orbit="0deg 85deg 4.3m"
+                    camera-orbit="0deg 85deg auto"
+                    style={{ transform: 'scale(1.36)' }}
                   />
                 </div>
               </div>

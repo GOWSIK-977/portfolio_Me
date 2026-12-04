@@ -268,9 +268,9 @@ export const PLANETS = [
     speed: 0.012,
     glow: '#7FCDCD',
     css: 'radial-gradient(circle at 38% 38%, #B2E8E8, #7FCDCD 55%, #4AAEAE)',
-    modelSrc: '/models/uranus/uranus1.glb',
+    modelSrc: '/models/uranus/uranus2.glb',
     modelScale: 1.05,
-    cameraOrbit: '0deg 78deg 1.3m',
+    cameraOrbit: '0deg 78deg auto',
     fieldOfView: '45deg',
     data: {
       heading: 'Hackathons & Honors',
