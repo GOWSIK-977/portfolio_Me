@@ -301,13 +301,13 @@ export const PLANETS = [
           detail: '8-hour intensive engineering sprint at Kongu Engineering College.',
         },
         {
-          icon: '🎤',
+          icon: '🎯',
           badge: 'TECHNICAL · MAR 2026',
           title: 'Technical Paper & Project Events',
           detail: 'Presented at Government College of Engineering, Salem.',
         },
         {
-          icon: '⌨️',
+          icon: '🎖️',
           badge: 'FIRST CLASS · AUG 2023',
           title: 'Typewriting English Senior',
           detail: 'Certified First Class by the Government of Tamil Nadu.',

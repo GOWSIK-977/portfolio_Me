@@ -903,7 +903,7 @@ export default function App() {
       color: rgba(226, 238, 248, 0.75);
     }
 
-    /* Milestones: Uranus (Left) + Auto-Changing Achievements Card (Center) + Moon (Right) */
+    /* Milestones: Uranus (Left) + Box-Free Auto-Changing Achievements (Center) + Moon (Right) */
     .honors-stage {
       display: flex;
       flex-direction: column;
@@ -913,11 +913,11 @@ export default function App() {
     .cosmos-pedestal-grid {
       position: relative;
       width: 100%;
-      max-width: 1180px;
+      max-width: 1280px;
       display: grid;
-      grid-template-columns: minmax(210px, 280px) minmax(0, 1fr) minmax(210px, 280px);
+      grid-template-columns: minmax(260px, 370px) minmax(0, 1fr) minmax(260px, 370px);
       align-items: center;
-      gap: 1.6rem;
+      gap: 1.4rem;
       margin-top: 1.25rem;
     }
     .milestone-planet-stage {
@@ -929,77 +929,78 @@ export default function App() {
     }
     .milestone-planet-box {
       width: 100%;
-      height: 290px;
+      height: 390px;
     }
     .honors-center {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 1.1rem;
+      gap: 1.25rem;
     }
     .holo-trophy-card {
       width: 100%;
       max-width: 500px;
-      min-height: 170px;
-      padding: 1.55rem 1.75rem;
-      border-radius: 22px;
-      background: radial-gradient(circle at top right, rgba(25, 226, 200, 0.2), rgba(6, 20, 42, 0.9) 62%);
-      border: 1px solid rgba(126, 239, 226, 0.48);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.28),
-        0 18px 52px rgba(0, 0, 0, 0.5),
-        0 0 38px rgba(25, 226, 200, 0.22);
-      backdrop-filter: blur(16px);
-      animation: zeroGFloat 5s ease-in-out infinite;
+      min-height: 210px;
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      box-shadow: none;
     }
     .holo-slide-anim {
-      animation: holoSlideIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+      width: 100%;
+      animation: holoFadeIn 0.4s ease both;
     }
-    @keyframes holoSlideIn {
+    @keyframes holoFadeIn {
       from {
         opacity: 0;
-        transform: translateY(8px);
       }
       to {
         opacity: 1;
-        transform: translateY(0);
       }
     }
     .holo-top {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
       gap: 0.7rem;
-      margin-bottom: 0.75rem;
+      margin-bottom: 1rem;
     }
     .holo-pill {
       font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.7rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      letter-spacing: 0.12em;
-      color: #7CEFE2;
+      letter-spacing: 0.14em;
+      color: #8CF5EA;
       background: rgba(25, 226, 200, 0.14);
-      border: 1px solid rgba(25, 226, 200, 0.42);
-      padding: 4px 11px;
+      border: 1px solid rgba(25, 226, 200, 0.45);
+      padding: 5px 14px;
       border-radius: 999px;
+      text-shadow: 0 1px 6px rgba(2, 6, 18, 0.9);
     }
     .holo-body {
       display: flex;
-      align-items: flex-start;
-      gap: 1rem;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.95rem;
     }
     .holo-icon-badge {
-      width: 52px;
-      height: 52px;
+      width: 74px;
+      height: 74px;
       flex-shrink: 0;
-      border-radius: 14px;
+      border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.75rem;
-      background: linear-gradient(135deg, rgba(25, 226, 200, 0.22), rgba(91, 142, 230, 0.22));
-      border: 1px solid rgba(126, 239, 226, 0.45);
-      box-shadow: 0 0 20px rgba(25, 226, 200, 0.25);
+      font-size: 2.35rem;
+      line-height: 1;
+      background: radial-gradient(circle, rgba(25, 226, 200, 0.28) 0%, rgba(91, 142, 230, 0.14) 55%, transparent 76%);
+      border: 1px solid rgba(126, 239, 226, 0.48);
+      box-shadow: 0 0 28px rgba(25, 226, 200, 0.34), inset 0 0 18px rgba(255, 215, 0, 0.14);
+      filter: drop-shadow(0 0 12px rgba(25, 226, 200, 0.5));
     }
     .milestone-heading {
       font-family: 'Syne', sans-serif;
@@ -1007,17 +1008,21 @@ export default function App() {
     }
     .holo-title {
       font-family: 'Syne', sans-serif;
-      font-size: 1.24rem;
+      font-size: clamp(1.32rem, 2.2vw, 1.68rem);
       font-weight: 800;
       color: #FFFFFF;
-      margin-bottom: 0.35rem;
+      margin-bottom: 0.45rem;
       line-height: 1.25;
+      text-shadow: 0 2px 16px rgba(2, 6, 18, 0.96), 0 0 22px rgba(25, 226, 200, 0.22);
     }
     .holo-desc {
       font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.92rem;
-      line-height: 1.55;
-      color: rgba(226, 240, 250, 0.88);
+      font-size: 1.02rem;
+      line-height: 1.65;
+      color: #E8F4FF;
+      max-width: 460px;
+      margin: 0 auto;
+      text-shadow: 0 2px 14px rgba(2, 6, 18, 0.98);
     }
     .uranus-cradle {
       width: 240px;
@@ -1669,7 +1674,7 @@ export default function App() {
       .cosmos-pedestal-grid {
         grid-template-columns: 1fr;
       }
-      .milestone-planet-box { height: 220px; }
+      .milestone-planet-box { height: 280px; }
     }
     @media (max-width: 640px) {
       .about-stats-row,
@@ -2293,6 +2298,7 @@ export default function App() {
                       shadow-intensity="0"
                       field-of-view="30deg"
                       camera-orbit="0deg 85deg auto"
+                      style={{ transform: 'scale(1.18)' }}
                     />
                   </div>
                 </div>
@@ -2373,6 +2379,7 @@ export default function App() {
                       shadow-intensity="0"
                       field-of-view="30deg"
                       camera-orbit="0deg 85deg auto"
+                      style={{ transform: 'scale(1.18)' }}
                     />
                   </div>
                 </div>
