@@ -417,3 +417,14 @@ export const PROJECT_MODELS = [
     fieldOfView: '36deg',
   },
 ];
+
+export const MOON_MODEL = {
+  key: 'moon',
+  name: 'Moon',
+  sub: 'MILESTONES SATELLITE',
+  glow: '#CBD5E1',
+  modelSrc: '/models/moon/the_moon_sharp.glb',
+  modelScale: 1.0,
+  cameraOrbit: '0deg 85deg auto',
+  fieldOfView: '30deg',
+};

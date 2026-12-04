@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PLANETS, PROFILE, PROJECT_MODELS, SUN_PROFILE } from './data';
+import { MOON_MODEL, PLANETS, PROFILE, PROJECT_MODELS, SUN_PROFILE } from './data';
 import SpaceBackground from './components/SpaceBackground';
 import LiveLeetCode from './components/LiveLeetCode';
 import SkillsArsenal from './components/SkillsArsenal';
@@ -59,11 +59,12 @@ const PROJECT_SHOWCASES = [
 
 export default function App() {
   const allItems = useMemo(() => ORDERED_MODELS.map((m) => m.data), []);
+  const preloadItems = useMemo(() => [...allItems, MOON_MODEL], [allItems]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [canSkipLoader, setCanSkipLoader] = useState(false);
   const [modelStates, setModelStates] = useState(() =>
-    allItems.map((item) => ({
+    preloadItems.map((item) => ({
       name: item.name,
       glow: item.glow,
       modelSrc: item.modelSrc,
@@ -75,6 +76,7 @@ export default function App() {
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [achievementIndex, setAchievementIndex] = useState(0);
+  const [isMilestonePaused, setIsMilestonePaused] = useState(false);
   const [resumeOpen, setResumeOpen] = useState(false);
   const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -83,10 +85,12 @@ export default function App() {
   const rowRefs = useRef([]);
   const modelBoxRefs = useRef([]);
   const modelViewerRefs = useRef([]);
+  const moonBoxRef = useRef(null);
+  const moonViewerRef = useRef(null);
   const loadedViewersRef = useRef(new Set());
   const activeIndexRef = useRef(0);
 
-  // Preload all 10 3D models silently behind the minimal animated name + single-line loader
+  // Preload all 3D models silently behind the minimal animated name + single-line loader
   useEffect(() => {
     let cancelled = false;
 
@@ -96,7 +100,7 @@ export default function App() {
 
     const waitForModelViewers = () =>
       new Promise((resolve) => {
-        const expected = allItems.filter((item) => Boolean(item.modelSrc)).length;
+        const expected = preloadItems.filter((item) => Boolean(item.modelSrc)).length;
         if (loadedViewersRef.current.size >= expected) {
           resolve();
           return;
@@ -114,7 +118,7 @@ export default function App() {
       });
 
     (async () => {
-      await preloadAllModels(allItems, (nextStates) => {
+      await preloadAllModels(preloadItems, (nextStates) => {
         if (!cancelled) {
           setModelStates(nextStates);
         }
@@ -132,11 +136,12 @@ export default function App() {
       cancelled = true;
       clearTimeout(skipTimer);
     };
-  }, [allItems]);
+  }, [preloadItems]);
 
   useEffect(() => {
     const cleanups = [];
-    modelViewerRefs.current.forEach((mv, idx) => {
+    const viewers = [...modelViewerRefs.current, moonViewerRef.current];
+    viewers.forEach((mv, idx) => {
       if (!mv) return;
       const markReady = () => loadedViewersRef.current.add(idx);
       if (mv.loaded) {
@@ -151,7 +156,7 @@ export default function App() {
       }
     });
     return () => cleanups.forEach((fn) => fn());
-  }, [allItems]);
+  }, [preloadItems]);
 
   // Scroll-driven orbital planet movement + dynamic 3D rotation
   useEffect(() => {
@@ -206,7 +211,7 @@ export default function App() {
           const ringScale = 1.04 - Math.min(Math.abs(rel), 1) * 0.12;
           boxEl.style.transform = `scale(${ringScale.toFixed(3)})`;
         } else {
-          const modelOnLeft = i % 2 === 0;
+          const modelOnLeft = key === 'uranus' ? true : i % 2 === 0;
           const arcRadius = isCompact ? 16 : 52;
           const arcX = Math.sin(rel * 1.35) * arcRadius * (modelOnLeft ? -1 : 1);
           const parallaxY = rel * (isCompact ? -16 : -40);
@@ -215,6 +220,16 @@ export default function App() {
           boxEl.style.transform = `translate3d(${arcX.toFixed(1)}px, ${parallaxY.toFixed(
             1
           )}px, 0) scale(${focusScale.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
+
+          if (key === 'uranus' && moonBoxRef.current) {
+            const moonArcX = -arcX;
+            const moonTiltDeg = -tiltDeg;
+            moonBoxRef.current.style.transform = `translate3d(${moonArcX.toFixed(
+              1
+            )}px, ${parallaxY.toFixed(1)}px, 0) scale(${focusScale.toFixed(
+              3
+            )}) rotate(${moonTiltDeg.toFixed(2)}deg)`;
+          }
         }
 
         if (mvEl && (Math.abs(scrollVelocity) > 0.08 || prevAzimuth[i] === null)) {
@@ -231,6 +246,14 @@ export default function App() {
                     ? 'auto'
                     : '4.3m';
             mvEl.setAttribute('camera-orbit', `${az.toFixed(1)}deg ${polar.toFixed(1)}deg ${dist}`);
+
+            if (key === 'uranus' && moonViewerRef.current) {
+              const moonAz = (az + 180) % 360;
+              moonViewerRef.current.setAttribute(
+                'camera-orbit',
+                `${moonAz.toFixed(1)}deg ${polar.toFixed(1)}deg auto`
+              );
+            }
           }
         }
       }
@@ -273,6 +296,15 @@ export default function App() {
   const projects = PLANETS[3].data.projects;
   const achievements = PLANETS[6].data.achievements;
   const activeAchievement = achievements[achievementIndex] || achievements[0];
+
+  // Auto-advance Galactic Milestones cards every 4 seconds (pauses on hover)
+  useEffect(() => {
+    if (isMilestonePaused || achievements.length <= 1) return undefined;
+    const timer = setTimeout(() => {
+      setAchievementIndex((prev) => (prev + 1) % achievements.length);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [achievementIndex, achievements.length, isMilestonePaused]);
 
   const overallProgress =
     modelStates.reduce((sum, m) => sum + (m.progress || 0), 0) / Math.max(1, modelStates.length);
@@ -871,7 +903,7 @@ export default function App() {
       color: rgba(226, 238, 248, 0.75);
     }
 
-    /* Image 4 Inspired (Original Space Version): Holographic Beacon + Uranus + Pagination Dots */
+    /* Milestones: Uranus (Left) + Auto-Changing Achievements Card (Center) + Moon (Right) */
     .honors-stage {
       display: flex;
       flex-direction: column;
@@ -881,55 +913,34 @@ export default function App() {
     .cosmos-pedestal-grid {
       position: relative;
       width: 100%;
-      max-width: 960px;
+      max-width: 1180px;
       display: grid;
-      grid-template-columns: 90px 1fr 90px;
+      grid-template-columns: minmax(210px, 280px) minmax(0, 1fr) minmax(210px, 280px);
       align-items: center;
-      gap: 1.5rem;
-      margin-top: 1rem;
+      gap: 1.6rem;
+      margin-top: 1.25rem;
     }
-    .cosmic-pylon {
-      height: 360px;
-      border-radius: 999px;
-      border: 1px solid rgba(127, 205, 205, 0.28);
-      background: linear-gradient(
-        180deg,
-        rgba(127, 205, 205, 0.14) 0%,
-        rgba(12, 34, 58, 0.35) 50%,
-        rgba(127, 205, 205, 0.14) 100%
-      );
+    .milestone-planet-stage {
       position: relative;
+      width: 100%;
       display: flex;
-      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      padding: 18px 0;
-      box-shadow: inset 0 0 24px rgba(127, 205, 205, 0.08);
+      justify-content: center;
     }
-    .cosmic-pylon::before,
-    .cosmic-pylon::after {
-      content: '';
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #7FCDCD;
-      box-shadow: 0 0 14px #7FCDCD;
-    }
-    .cosmic-pylon-beam {
-      width: 2px;
-      flex: 1;
-      margin: 10px 0;
-      background: linear-gradient(180deg, #7FCDCD, transparent, #7FCDCD);
+    .milestone-planet-box {
+      width: 100%;
+      height: 290px;
     }
     .honors-center {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 1rem;
+      gap: 1.1rem;
     }
     .holo-trophy-card {
       width: 100%;
       max-width: 500px;
+      min-height: 170px;
       padding: 1.55rem 1.75rem;
       border-radius: 22px;
       background: radial-gradient(circle at top right, rgba(25, 226, 200, 0.2), rgba(6, 20, 42, 0.9) 62%);
@@ -940,6 +951,19 @@ export default function App() {
         0 0 38px rgba(25, 226, 200, 0.22);
       backdrop-filter: blur(16px);
       animation: zeroGFloat 5s ease-in-out infinite;
+    }
+    .holo-slide-anim {
+      animation: holoSlideIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes holoSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
     .holo-top {
       display: flex;
@@ -1645,7 +1669,7 @@ export default function App() {
       .cosmos-pedestal-grid {
         grid-template-columns: 1fr;
       }
-      .cosmic-pylon { display: none; }
+      .milestone-planet-box { height: 220px; }
     }
     @media (max-width: 640px) {
       .about-stats-row,
@@ -2232,7 +2256,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* 07: GALACTIC MILESTONES (ACHIEVEMENTS) — URANUS */}
+            {/* 07: GALACTIC MILESTONES (ACHIEVEMENTS) — URANUS (LEFT) & MOON (RIGHT) */}
             <section
               ref={(el) => {
                 rowRefs.current[9] = el;
@@ -2245,31 +2269,12 @@ export default function App() {
               </h2>
 
               <div className="cosmos-pedestal-grid">
-                <div className="cosmic-pylon" aria-hidden="true">
-                  <span className="cosmic-pylon-beam" />
-                </div>
-
-                <div className="honors-center">
-                  <div className="holo-trophy-card">
-                    <div className="holo-top">
-                      <span className="holo-pill">{activeAchievement.badge}</span>
-                    </div>
-                    <div className="holo-body">
-                      <span className="holo-icon-badge" aria-hidden="true">
-                        {activeAchievement.icon || '✦'}
-                      </span>
-                      <div>
-                        <div className="holo-title">{activeAchievement.title}</div>
-                        <div className="holo-desc">{activeAchievement.detail}</div>
-                      </div>
-                    </div>
-                  </div>
-
+                <div className="milestone-planet-stage">
                   <div
                     ref={(el) => {
                       modelBoxRefs.current[9] = el;
                     }}
-                    className="uranus-cradle model-box"
+                    className="milestone-planet-box model-box"
                   >
                     <model-viewer
                       ref={(el) => {
@@ -2289,6 +2294,29 @@ export default function App() {
                       field-of-view="30deg"
                       camera-orbit="0deg 85deg auto"
                     />
+                  </div>
+                </div>
+
+                <div
+                  className="honors-center"
+                  onMouseEnter={() => setIsMilestonePaused(true)}
+                  onMouseLeave={() => setIsMilestonePaused(false)}
+                >
+                  <div className="holo-trophy-card">
+                    <div key={achievementIndex} className="holo-slide-anim">
+                      <div className="holo-top">
+                        <span className="holo-pill">{activeAchievement.badge}</span>
+                      </div>
+                      <div className="holo-body">
+                        <span className="holo-icon-badge" aria-hidden="true">
+                          {activeAchievement.icon || '✦'}
+                        </span>
+                        <div>
+                          <div className="holo-title">{activeAchievement.title}</div>
+                          <div className="holo-desc">{activeAchievement.detail}</div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="pagination-bar">
@@ -2328,8 +2356,25 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="cosmic-pylon" aria-hidden="true">
-                  <span className="cosmic-pylon-beam" />
+                <div className="milestone-planet-stage">
+                  <div ref={moonBoxRef} className="milestone-planet-box model-box">
+                    <model-viewer
+                      ref={moonViewerRef}
+                      src={MOON_MODEL.modelSrc}
+                      alt="Moon"
+                      loading="eager"
+                      reveal="auto"
+                      auto-rotate
+                      autoplay
+                      camera-controls
+                      disable-zoom
+                      interaction-prompt="none"
+                      exposure="1.2"
+                      shadow-intensity="0"
+                      field-of-view="30deg"
+                      camera-orbit="0deg 85deg auto"
+                    />
+                  </div>
                 </div>
               </div>
             </section>
