@@ -19,8 +19,8 @@ const ORDERED_MODELS = [
   { key: 'earth', navLabel: 'Project 01', data: PLANETS[2] },
   { key: 'rocket', navLabel: 'Project 02', data: PROJECT_MODELS[0] },
   { key: 'spaceship', navLabel: 'Project 03', data: PROJECT_MODELS[1] },
-  { key: 'jupiter', navLabel: 'LeetCode', data: PLANETS[4] },
-  { key: 'saturn', navLabel: 'Training', data: PLANETS[5] },
+  { key: 'jupiter', navLabel: 'Telemetry', data: PLANETS[4] },
+  { key: 'saturn', navLabel: 'Credentials', data: PLANETS[5] },
   { key: 'uranus', navLabel: 'Milestones', data: PLANETS[6] },
   { key: 'neptune', navLabel: 'Focus', data: PLANETS[7] },
   { key: 'pluto', navLabel: 'Contact', data: PLANETS[8] },
@@ -2214,7 +2214,7 @@ export default function App() {
               );
             })}
 
-            {/* 05: LIVE LEETCODE — JUPITER */}
+            {/* 05: STELLAR TELEMETRY (PROBLEM SOLVING) — JUPITER */}
             <section
               ref={(el) => {
                 rowRefs.current[7] = el;
@@ -2224,7 +2224,7 @@ export default function App() {
               <div className="section-col">
                 <div className="section-eyebrow">05 — PROBLEM SOLVING</div>
                 <h2 className="section-display">
-                  Live <span className="accent-cyan">LeetCode</span>
+                  Stellar <span className="accent-cyan">Telemetry</span>
                 </h2>
                 <div className="glass-panel lc-panel">
                   <LiveLeetCode username={PROFILE.leetcodeUsername} />
@@ -2260,7 +2260,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* 06: VERIFIED TRAINING (CERTIFICATIONS) — SATURN */}
+            {/* 06: CELESTIAL CREDENTIALS (CERTIFICATIONS) — SATURN */}
             <section
               ref={(el) => {
                 rowRefs.current[8] = el;
@@ -2298,7 +2298,7 @@ export default function App() {
               <div className="section-col">
                 <div className="section-eyebrow">06 — CERTIFICATIONS</div>
                 <h2 className="section-display">
-                  Verified <span className="accent-cyan">Training</span>
+                  Celestial <span className="accent-cyan">Credentials</span>
                 </h2>
                 <div className="glass-panel">
                   <div className="clean-list">
@@ -2482,7 +2482,7 @@ export default function App() {
               <div className="section-col">
                 <div className="section-eyebrow">08 — INTERESTS & STRENGTHS</div>
                 <h2 className="section-display">
-                  Focus & <span className="accent-cyan">Soft Skills</span>
+                  Orbital <span className="accent-cyan">Focus</span>
                 </h2>
                 <div className="glass-panel">
                   <div className="clean-list">
@@ -2518,7 +2518,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* 09: CONTACT US — FLOATING ZERO-GRAVITY ASTRONAUT */}
+            {/* 09: ESTABLISH CONTACT — FLOATING ZERO-GRAVITY ASTRONAUT */}
             <section
               ref={(el) => {
                 rowRefs.current[11] = el;
@@ -2526,9 +2526,9 @@ export default function App() {
               className="section-row"
             >
               <div className="section-col">
-                <div className="section-eyebrow">09 — CONTACT US</div>
+                <div className="section-eyebrow">09 — TRANSMISSION</div>
                 <h2 className="section-display">
-                  Let&apos;s <span className="accent-cyan">Connect</span>
+                  Establish <span className="accent-cyan">Contact</span>
                 </h2>
                 <div className="glass-panel">
                   <div className="contact-info-chips">

@@ -113,7 +113,7 @@ export const PLANETS = [
   },
   {
     name: 'Earth',
-    sub: 'LIVE LEETCODE TELEMETRY',
+    sub: 'STELLAR TELEMETRY',
     size: 22,
     orbitR: 235,
     speed: 1.0,
@@ -124,7 +124,7 @@ export const PLANETS = [
     cameraOrbit: '0deg 78deg 1.1m',
     fieldOfView: '45deg',
     data: {
-      heading: 'DSA & Live LeetCode',
+      heading: 'DSA & Stellar Telemetry',
       desc: 'Real-time problem solving telemetry synced directly from leetcode.com/u/Gowsik_977 — featuring orbital difficulty rings, acceptance metrics, and a 90-day submission star-map.',
       isLeetCode: true,
       leetcodeUsername: PROFILE.leetcodeUsername,
@@ -236,7 +236,7 @@ export const PLANETS = [
     cameraOrbit: '0deg 75deg 2.5m',
     fieldOfView: '38deg',
     data: {
-      heading: 'Certifications & Training',
+      heading: 'Celestial Credentials',
       desc: 'Focused non-formal coursework strengthening algorithmic data structures and business intelligence analytics.',
       certifications: [
         {
@@ -331,7 +331,7 @@ export const PLANETS = [
     cameraOrbit: '0deg 78deg 1.3m',
     fieldOfView: '45deg',
     data: {
-      heading: 'Areas of Interest & Strengths',
+      heading: 'Orbital Focus',
       desc: 'Core engineering domains and interpersonal strengths driving continuous growth as a software developer.',
       label1: 'Primary Domain',
       val1: 'Full Stack Development',
@@ -361,7 +361,7 @@ export const PLANETS = [
     cameraOrbit: '0deg 78deg auto',
     fieldOfView: '50deg',
     data: {
-      heading: "Let's Connect",
+      heading: 'Establish Contact',
       desc: 'Open to software engineering internships, full-stack projects, and collaborative developer opportunities.',
       isContact: true,
       label1: 'Phone',
