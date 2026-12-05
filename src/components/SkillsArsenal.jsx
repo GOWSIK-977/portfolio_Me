@@ -1,21 +1,22 @@
 import { useMemo, useState } from 'react';
+import SkillLogo from './SkillLogos';
 
 const SKILL_NODES = [
-  { name: 'Java', category: 'Languages', short: 'JV', color: '#F89820' },
-  { name: 'C', category: 'Languages', short: 'C', color: '#659AD2' },
-  { name: 'Python', category: 'Languages', short: 'PY', color: '#FFD43B' },
-  { name: 'React.js', category: 'Frontend', short: '⚛', color: '#61DAFB' },
-  { name: 'React Native', category: 'Frontend', short: 'RN', color: '#38BDF8' },
-  { name: 'HTML', category: 'Frontend', short: 'H5', color: '#E34F26' },
-  { name: 'CSS', category: 'Frontend', short: 'C3', color: '#2965F1' },
-  { name: 'Node.js', category: 'Backend & DB', short: 'JS', color: '#68A063' },
-  { name: 'Flask', category: 'Backend & DB', short: 'FL', color: '#E2E8F0' },
-  { name: 'MongoDB', category: 'Backend & DB', short: 'MG', color: '#47A248' },
-  { name: 'PostgreSQL', category: 'Backend & DB', short: 'PG', color: '#336791' },
-  { name: 'Git', category: 'Tools', short: 'GT', color: '#F05032' },
-  { name: 'Vercel', category: 'Tools', short: '▲', color: '#FFFFFF' },
-  { name: 'Render', category: 'Tools', short: 'RD', color: '#46E3B7' },
-  { name: 'Three.js', category: 'Tools', short: '3D', color: '#7ECEF4' },
+  { name: 'Java', category: 'Languages', color: '#F89820' },
+  { name: 'C', category: 'Languages', color: '#659AD2' },
+  { name: 'Python', category: 'Languages', color: '#FFD43B' },
+  { name: 'React.js', category: 'Frontend', color: '#61DAFB' },
+  { name: 'React Native', category: 'Frontend', color: '#38BDF8' },
+  { name: 'HTML', category: 'Frontend', color: '#E34F26' },
+  { name: 'CSS', category: 'Frontend', color: '#2965F1' },
+  { name: 'Node.js', category: 'Backend & DB', color: '#68A063' },
+  { name: 'Flask', category: 'Backend & DB', color: '#E2E8F0' },
+  { name: 'MongoDB', category: 'Backend & DB', color: '#47A248' },
+  { name: 'PostgreSQL', category: 'Backend & DB', color: '#336791' },
+  { name: 'Git', category: 'Tools', color: '#F05032' },
+  { name: 'Vercel', category: 'Tools', color: '#FFFFFF' },
+  { name: 'Render', category: 'Tools', color: '#46E3B7' },
+  { name: 'Three.js', category: 'Tools', color: '#7ECEF4' },
 ];
 
 // Double-arc coordinates (( Mars )) around center (0, 0) in px
@@ -130,8 +131,8 @@ export default function SkillsArsenal({
                   onFocus={() => setHoveredSkill(skill)}
                   onBlur={() => setHoveredSkill(null)}
                 >
-                  <span className="skill-node-circle" style={{ color: skill.color }}>
-                    {skill.short}
+                  <span className="skill-node-circle">
+                    <SkillLogo name={skill.name} />
                   </span>
                   <span className="skill-node-label">{skill.name}</span>
                 </button>

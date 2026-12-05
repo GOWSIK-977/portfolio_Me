@@ -777,19 +777,16 @@ export default function App() {
       z-index: 6;
     }
     .skill-node-circle {
-      width: 54px;
-      height: 54px;
+      width: 58px;
+      height: 58px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(6, 20, 38, 0.88);
-      border: 2px solid rgba(25, 226, 200, 0.72);
-      box-shadow: 0 0 18px rgba(25, 226, 200, 0.28);
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.76rem;
-      font-weight: 800;
-      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+      background: rgba(8, 18, 36, 0.9);
+      border: 1.5px solid rgba(25, 226, 200, 0.45);
+      box-shadow: 0 0 18px rgba(25, 226, 200, 0.2), inset 0 0 12px rgba(255, 255, 255, 0.04);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
     }
     .skill-float-node:hover .skill-node-circle,
     .skill-float-node.hovered .skill-node-circle {
