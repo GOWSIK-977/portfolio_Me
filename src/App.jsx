@@ -270,6 +270,23 @@ export default function App() {
     return () => cancelAnimationFrame(rafId);
   }, [allItems.length]);
 
+  // Interactive pointer spotlight glow across .glass-panel boxes (zero re-renders)
+  useEffect(() => {
+    const scroller = scrollContainerRef.current;
+    if (!scroller) return undefined;
+
+    const handlePointerMove = (e) => {
+      const panel = e.target?.closest?.('.glass-panel');
+      if (!panel) return;
+      const rect = panel.getBoundingClientRect();
+      panel.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
+      panel.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
+    };
+
+    scroller.addEventListener('pointermove', handlePointerMove, { passive: true });
+    return () => scroller.removeEventListener('pointermove', handlePointerMove);
+  }, []);
+
   const scrollToSection = (index) => {
     const rowEl = rowRefs.current[index];
     if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -497,20 +514,20 @@ export default function App() {
       color: #19E2C8;
     }
 
-    /* Luminous Frosted Glass Card with Rim, Top Light Beam & Backlight */
+    /* Luminous Frosted Glass Card with Interactive Spotlight, Rim & Top Light Beam */
     .glass-panel {
       position: relative;
       overflow: hidden;
-      background: linear-gradient(145deg, rgba(12, 34, 62, 0.86) 0%, rgba(6, 18, 36, 0.9) 100%);
-      border: 1px solid rgba(45, 232, 208, 0.4);
+      background: linear-gradient(145deg, rgba(12, 36, 66, 0.88) 0%, rgba(6, 18, 36, 0.92) 100%);
+      border: 1px solid rgba(56, 238, 214, 0.46);
       border-radius: 20px;
       padding: 1.75rem 1.85rem;
       backdrop-filter: blur(18px);
       box-shadow:
-        inset 0 1px 1px rgba(185, 255, 246, 0.45),
-        inset 0 0 28px rgba(25, 226, 200, 0.1),
-        0 0 42px rgba(25, 226, 200, 0.2),
-        0 0 84px rgba(74, 158, 202, 0.12),
+        inset 0 1px 1px rgba(195, 255, 248, 0.5),
+        inset 0 0 32px rgba(25, 226, 200, 0.12),
+        0 0 46px rgba(25, 226, 200, 0.24),
+        0 0 92px rgba(74, 158, 202, 0.14),
         0 22px 58px rgba(0, 0, 0, 0.5);
       transition: border-color 0.28s ease, box-shadow 0.28s ease, transform 0.28s ease;
     }
@@ -518,35 +535,45 @@ export default function App() {
       content: '';
       position: absolute;
       inset: -1px;
-      background: radial-gradient(circle at 86% 8%, rgba(25, 226, 200, 0.26), transparent 46%),
-                  radial-gradient(circle at 12% 92%, rgba(91, 142, 230, 0.2), transparent 50%);
+      background:
+        radial-gradient(360px circle at var(--mx, 84%) var(--my, 12%), rgba(25, 226, 200, 0.24), rgba(91, 142, 230, 0.1) 44%, transparent 72%),
+        radial-gradient(circle at 86% 8%, rgba(25, 226, 200, 0.24), transparent 46%),
+        radial-gradient(circle at 12% 92%, rgba(91, 142, 230, 0.2), transparent 50%);
       pointer-events: none;
       z-index: 0;
+      transition: opacity 0.25s ease;
     }
     .glass-panel::after {
       content: '';
       position: absolute;
       top: 0;
-      left: 12%;
-      right: 12%;
+      left: 10%;
+      right: 10%;
       height: 2px;
-      background: linear-gradient(90deg, transparent, rgba(126, 239, 226, 0.9), transparent);
-      box-shadow: 0 0 14px rgba(25, 226, 200, 0.75);
+      background: linear-gradient(90deg, transparent, rgba(140, 248, 236, 0.96), transparent);
+      box-shadow: 0 0 18px rgba(25, 226, 200, 0.9), 0 0 34px rgba(126, 206, 244, 0.55);
       pointer-events: none;
       z-index: 2;
+      transition: left 0.3s ease, right 0.3s ease, box-shadow 0.3s ease;
     }
     .glass-panel > * {
       position: relative;
       z-index: 1;
     }
     .glass-panel:hover {
-      border-color: rgba(126, 239, 226, 0.72);
+      transform: translateY(-3px);
+      border-color: rgba(132, 248, 234, 0.85);
       box-shadow:
-        inset 0 1px 1px rgba(205, 255, 248, 0.6),
-        inset 0 0 36px rgba(25, 226, 200, 0.14),
-        0 0 56px rgba(25, 226, 200, 0.32),
-        0 0 96px rgba(74, 158, 202, 0.18),
-        0 26px 64px rgba(0, 0, 0, 0.55);
+        inset 0 1px 1.5px rgba(215, 255, 250, 0.68),
+        inset 0 0 42px rgba(25, 226, 200, 0.18),
+        0 0 64px rgba(25, 226, 200, 0.38),
+        0 0 112px rgba(74, 158, 202, 0.22),
+        0 26px 68px rgba(0, 0, 0, 0.56);
+    }
+    .glass-panel:hover::after {
+      left: 4%;
+      right: 4%;
+      box-shadow: 0 0 24px rgba(25, 226, 200, 1), 0 0 44px rgba(126, 206, 244, 0.72);
     }
     .prose-copy {
       font-size: 0.96rem;
@@ -594,17 +621,22 @@ export default function App() {
     .about-stat-card {
       padding: 1rem 0.9rem;
       border-radius: 14px;
-      background: linear-gradient(160deg, rgba(10, 28, 52, 0.8), rgba(6, 18, 34, 0.85));
-      border: 1px solid rgba(25, 226, 200, 0.24);
+      background: linear-gradient(160deg, rgba(10, 30, 56, 0.84), rgba(6, 18, 34, 0.88));
+      border: 1px solid rgba(25, 226, 200, 0.32);
       text-align: center;
       backdrop-filter: blur(12px);
-      box-shadow: inset 0 1px 0 rgba(126, 239, 226, 0.24), 0 0 24px rgba(25, 226, 200, 0.09);
+      box-shadow:
+        inset 0 1px 0 rgba(145, 248, 236, 0.32),
+        0 0 26px rgba(25, 226, 200, 0.14);
       transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
     .about-stat-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(25, 226, 200, 0.5);
-      box-shadow: inset 0 1px 0 rgba(126, 239, 226, 0.38), 0 0 30px rgba(25, 226, 200, 0.18);
+      transform: translateY(-3px);
+      border-color: rgba(126, 239, 226, 0.72);
+      box-shadow:
+        inset 0 1px 0 rgba(185, 255, 248, 0.52),
+        0 0 36px rgba(25, 226, 200, 0.3),
+        0 10px 26px rgba(0, 0, 0, 0.35);
     }
     .about-stat-num {
       display: flex;
@@ -888,15 +920,21 @@ export default function App() {
     .clean-item-card {
       padding: 1rem 1.15rem;
       border-radius: 13px;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.045), rgba(25, 226, 200, 0.03));
-      border: 1px solid rgba(25, 226, 200, 0.22);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.22);
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(25, 226, 200, 0.04));
+      border: 1px solid rgba(25, 226, 200, 0.28);
+      box-shadow:
+        inset 0 1px 0 rgba(155, 248, 238, 0.2),
+        0 0 18px rgba(25, 226, 200, 0.08),
+        0 8px 24px rgba(0, 0, 0, 0.24);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
     }
     .clean-item-card:hover {
       transform: translateX(4px);
-      border-color: rgba(25, 226, 200, 0.48);
-      box-shadow: inset 0 1px 0 rgba(126, 239, 226, 0.25), 0 0 22px rgba(25, 226, 200, 0.14);
+      background: linear-gradient(135deg, rgba(25, 226, 200, 0.09), rgba(91, 142, 230, 0.07));
+      border-color: rgba(126, 239, 226, 0.68);
+      box-shadow:
+        inset 0 1px 0 rgba(185, 255, 248, 0.38),
+        0 0 28px rgba(25, 226, 200, 0.26);
     }
     .clean-item-top {
       display: flex;
@@ -1137,9 +1175,19 @@ export default function App() {
     .contact-chip {
       padding: 0.75rem 0.9rem;
       border-radius: 10px;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.04), rgba(189, 168, 202, 0.06));
-      border: 1px solid rgba(189, 168, 202, 0.28);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 18px rgba(189, 168, 202, 0.08);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(25, 226, 200, 0.05));
+      border: 1px solid rgba(126, 239, 226, 0.32);
+      box-shadow:
+        inset 0 1px 0 rgba(185, 255, 248, 0.22),
+        0 0 20px rgba(25, 226, 200, 0.1);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .contact-chip:hover {
+      transform: translateY(-2px);
+      border-color: rgba(126, 239, 226, 0.7);
+      box-shadow:
+        inset 0 1px 0 rgba(215, 255, 250, 0.38),
+        0 0 26px rgba(25, 226, 200, 0.24);
     }
     .contact-chip-label {
       font-family: 'Orbitron', sans-serif;
@@ -1731,6 +1779,10 @@ export default function App() {
       }
     }
     @media (max-width: 640px) {
+      .glass-panel {
+        padding: 1.3rem 1.2rem;
+        border-radius: 16px;
+      }
       .about-stats-row,
       .contact-info-chips,
       .contact-row {
@@ -1738,8 +1790,9 @@ export default function App() {
       }
       .lc-main-grid { grid-template-columns: 1fr; justify-items: center; }
       .lc-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .skill-node-circle { width: 38px; height: 38px; font-size: 0.62rem; }
-      .skill-node-label { font-size: 0.56rem; }
+      .skill-node-circle { width: 46px; height: 46px; }
+      .skill-node-circle svg { width: 24px; height: 24px; }
+      .skill-node-label { font-size: 0.62rem; }
     }
     @media print {
       .no-print { display: none !important; }
@@ -1908,15 +1961,17 @@ export default function App() {
               </div>
 
               <div className="section-col">
-                <div className="section-eyebrow">PORTFOLIO UNIVERSE · KARAIKUDI, INDIA</div>
+                <div className="section-eyebrow">PORTFOLIO UNIVERSE · B.TECH INFORMATION TECHNOLOGY</div>
                 <h1 className="section-display">
                   Gowsik <span className="accent-cyan">B</span>
                 </h1>
                 <div className="glass-panel">
                   <p className="prose-copy">
-                    B.Tech Information Technology student at <strong>Kongu Engineering College</strong>{' '}
-                    (CGPA 8.51*). I build full-stack web applications, database-backed platforms,
-                    and real-time Edge AI solutions.
+                    B.Tech Information Technology undergraduate at{' '}
+                    <strong>Kongu Engineering College</strong> (8.51* CGPA) with a strong
+                    foundation in software engineering, database systems, and applied AI. I design
+                    and deliver scalable, reliable solutions across web platforms, data
+                    architectures, and real-time intelligent systems.
                   </p>
                   <div className="btn-row">
                     <button type="button" className="c-btn" onClick={() => scrollToSection(1)}>
@@ -1962,9 +2017,10 @@ export default function App() {
                     real-world software engineering environments.
                   </p>
                   <p className="prose-copy">
-                    My focus spans Full Stack Development and Database Management Systems — building
-                    practical products with React, Node.js, Flask, PostgreSQL, MongoDB, and Edge AI,
-                    while sharpening algorithmic thinking on LeetCode.
+                    From architecting end-to-end applications and structured database systems with
+                    React, Node.js, Flask, PostgreSQL, and MongoDB to engineering real-time Edge AI
+                    solutions, I pair clean implementation with continuous algorithmic practice on
+                    LeetCode to deliver impactful results across diverse technical teams.
                   </p>
                   <button
                     type="button"
