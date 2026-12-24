@@ -2076,6 +2076,8 @@ export default function App() {
                     loading="eager"
                     reveal="auto"
                     auto-rotate
+                    auto-rotate-delay="0"
+                    rotation-per-second="20deg"
                     autoplay
                     camera-controls
                     disable-zoom
