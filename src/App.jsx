@@ -212,7 +212,7 @@ export default function App() {
           boxEl.style.transform = `scale(${ringScale.toFixed(3)})`;
         } else {
           const modelOnLeft = key === 'uranus' ? true : i % 2 === 0;
-          const arcRadius = isCompact ? 16 : 52;
+          const arcRadius = isCompact ? 0 : 52;
           const arcX = Math.sin(rel * 1.35) * arcRadius * (modelOnLeft ? -1 : 1);
           const parallaxY = rel * (isCompact ? -16 : -40);
           const focusScale = 1.07 - Math.min(Math.abs(rel), 1) * 0.16;
@@ -240,13 +240,15 @@ export default function App() {
             const dist =
               key === 'pluto'
                 ? '3.4m'
-                : key === 'mars' ||
+                : key === 'saturn'
+                  ? '5.2m'
+                  : key === 'mars' ||
                     key === 'rocket' ||
                     key === 'spaceship' ||
                     key === 'uranus' ||
                     key === 'neptune'
-                  ? 'auto'
-                  : '4.3m';
+                    ? 'auto'
+                    : '4.3m';
             mvEl.setAttribute('camera-orbit', `${az.toFixed(1)}deg ${polar.toFixed(1)}deg ${dist}`);
 
             if (key === 'uranus' && moonViewerRef.current) {
@@ -338,6 +340,7 @@ export default function App() {
     html, body {
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: #020612;
       font-family: 'Exo 2', sans-serif;
@@ -347,6 +350,7 @@ export default function App() {
     .app-container {
       position: fixed;
       inset: 0;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       background: transparent;
@@ -458,6 +462,8 @@ export default function App() {
       overflow-y: auto;
       overflow-x: hidden;
       scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
     }
     .scroll-container::-webkit-scrollbar {
       width: 8px;
@@ -688,7 +694,11 @@ export default function App() {
       width: 100%;
       height: 100%;
       background: transparent;
+      touch-action: pan-y;
       filter: brightness(1.32) contrast(1.1) drop-shadow(0 0 26px rgba(126, 239, 226, 0.22));
+    }
+    .neptune-model-viewer {
+      transform: scale(1.36);
     }
 
     /* Image 2: Circular Orbital Skills Arsenal */
@@ -988,6 +998,9 @@ export default function App() {
     .milestone-planet-box {
       width: 100%;
       height: 390px;
+    }
+    .milestone-planet-box model-viewer {
+      transform: scale(1.18);
     }
     .honors-center {
       display: flex;
@@ -1741,19 +1754,43 @@ export default function App() {
       }
     }
     @media (max-width: 1024px) {
-      .hud-actions { display: none; }
+      .top-hud {
+        padding: 0.65rem 1rem;
+        gap: 0.65rem;
+      }
+      .sections-wrapper {
+        padding: 1rem 1rem 4rem;
+        gap: 3rem;
+      }
       .section-row {
         flex-direction: column;
         min-height: auto;
-        gap: 1.4rem;
+        gap: 1.25rem;
+        padding: 0.5rem 0;
       }
-      .model-stage { min-height: 290px; width: 100%; }
-      .model-box { height: 290px; }
-      .astronaut-float-shell { height: 320px; }
+      .model-stage {
+        order: -1;
+        min-height: 260px;
+        width: 100%;
+      }
+      .model-stage::before {
+        width: 240px;
+        height: 240px;
+      }
+      .model-box { height: 270px; }
+      .astronaut-float-shell { height: 290px; }
+      .astronaut-aura { width: 230px; height: 230px; }
+      .astronaut-ring { width: 270px; height: 270px; }
       .cosmos-pedestal-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
       }
-      .milestone-planet-box { height: 280px; }
+      .honors-center {
+        grid-column: 1 / -1;
+        order: 2;
+      }
+      .milestone-planet-box { height: 210px; }
+      .milestone-planet-box model-viewer { transform: scale(1.06); }
       .constellation-stage {
         height: auto;
         flex-direction: column;
@@ -1762,15 +1799,21 @@ export default function App() {
       }
       .constellation-center,
       .constellation-mars-box {
-        width: 280px;
-        height: 280px;
+        width: 270px;
+        height: 270px;
+      }
+      .constellation-mars-aura {
+        width: 250px;
+        height: 250px;
       }
       .constellation-arcs-layer {
         position: static;
+        transform: none;
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 1.3rem 1.45rem;
+        gap: 1.2rem 1.35rem;
+        width: 100%;
         pointer-events: auto;
       }
       .skill-float-slot {
@@ -1778,21 +1821,106 @@ export default function App() {
         transform: none;
       }
     }
+    @media (max-width: 768px) {
+      .top-hud {
+        flex-wrap: wrap;
+        padding: 0.55rem 0.9rem;
+        gap: 0.5rem;
+      }
+      .hud-brand {
+        order: 1;
+      }
+      .hud-actions {
+        display: flex;
+        order: 2;
+        margin-left: auto;
+      }
+      .hud-nav {
+        order: 3;
+        width: 100%;
+        padding-top: 0.2rem;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+      }
+      .hud-pill {
+        scroll-snap-align: start;
+        padding: 4px 10px;
+        font-size: 0.58rem;
+      }
+      .hud-link {
+        padding: 4px 8px;
+        font-size: 0.58rem;
+      }
+    }
     @media (max-width: 640px) {
+      .sections-wrapper {
+        padding: 0.85rem 0.85rem 3.5rem;
+        gap: 2.4rem;
+      }
+      .section-display {
+        font-size: clamp(1.65rem, 6.8vw, 2.2rem);
+        margin-bottom: 0.9rem;
+      }
+      .section-eyebrow {
+        font-size: 0.66rem;
+        letter-spacing: 0.16em;
+      }
       .glass-panel {
-        padding: 1.3rem 1.2rem;
+        padding: 1.2rem 1.1rem;
         border-radius: 16px;
       }
+      .prose-copy,
+      .proj-spot-desc {
+        font-size: 0.9rem;
+        line-height: 1.65;
+      }
+      .model-stage { min-height: 230px; }
+      .model-box { height: 240px; }
+      .neptune-model-viewer { transform: scale(1.14); }
+      .constellation-center,
+      .constellation-mars-box,
+      .constellation-mars-aura {
+        width: 230px;
+        height: 230px;
+      }
+      .constellation-arcs-layer {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem 0.5rem;
+      }
+      .skill-node-circle { width: 48px; height: 48px; }
+      .skill-node-circle svg { width: 24px; height: 24px; }
+      .skill-node-label { font-size: 0.62rem; }
+      .milestone-planet-box { height: 170px; }
+      .milestone-planet-box model-viewer { transform: scale(1.02); }
+      .holo-trophy-card { min-height: 185px; padding: 0.25rem; }
+      .holo-desc { font-size: 0.92rem; }
+      .astronaut-float-shell { height: 255px; }
+      .astronaut-aura { width: 200px; height: 200px; }
+      .astronaut-ring { width: 235px; height: 235px; }
       .about-stats-row,
       .contact-info-chips,
       .contact-row {
         grid-template-columns: 1fr;
       }
+      .c-input { font-size: 16px; }
+      .btn-ghost,
+      .c-btn {
+        min-height: 40px;
+        justify-content: center;
+      }
       .lc-main-grid { grid-template-columns: 1fr; justify-items: center; }
       .lc-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .skill-node-circle { width: 46px; height: 46px; }
-      .skill-node-circle svg { width: 24px; height: 24px; }
-      .skill-node-label { font-size: 0.62rem; }
+      .lc-heatmap-grid { gap: 2px; }
+      .resume-modal-sheet {
+        width: 96vw;
+        max-height: 90dvh;
+        padding: 1rem;
+      }
+      .resume-modal-bar {
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
     }
     @media print {
       .no-print { display: none !important; }
@@ -2336,6 +2464,8 @@ export default function App() {
                     loading="eager"
                     reveal="auto"
                     auto-rotate
+                    auto-rotate-delay="0"
+                    rotation-per-second="42deg"
                     autoplay
                     camera-controls
                     disable-zoom
@@ -2343,7 +2473,7 @@ export default function App() {
                     exposure="1.45"
                     shadow-intensity="0"
                     field-of-view="30deg"
-                    camera-orbit="0deg 85deg 4.3m"
+                    camera-orbit="0deg 74deg 5.2m"
                   />
                 </div>
               </div>
@@ -2408,7 +2538,6 @@ export default function App() {
                       shadow-intensity="0"
                       field-of-view="30deg"
                       camera-orbit="0deg 85deg auto"
-                      style={{ transform: 'scale(1.18)' }}
                     />
                   </div>
                 </div>
@@ -2489,7 +2618,6 @@ export default function App() {
                       shadow-intensity="0"
                       field-of-view="30deg"
                       camera-orbit="0deg 85deg auto"
-                      style={{ transform: 'scale(1.18)' }}
                     />
                   </div>
                 </div>
@@ -2523,11 +2651,11 @@ export default function App() {
                     camera-controls
                     disable-zoom
                     interaction-prompt="none"
+                    className="neptune-model-viewer"
                     exposure="1.0"
                     shadow-intensity="0"
                     field-of-view="30deg"
                     camera-orbit="0deg 85deg auto"
-                    style={{ transform: 'scale(1.36)' }}
                   />
                 </div>
               </div>
