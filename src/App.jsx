@@ -1673,61 +1673,66 @@ export default function App() {
 
     @media (max-width: 1160px) {
       .constellation-arcs-layer {
-        transform: scale(0.88);
+        transform: scale(0.84);
       }
     }
     @media (max-width: 1024px) {
       .top-hud {
-        padding: 0.65rem 1rem;
+        padding: max(0.65rem, env(safe-area-inset-top, 0px)) 1rem 0.65rem;
         gap: 0.65rem;
       }
       .sections-wrapper {
-        padding: 1rem 1rem 4rem;
-        gap: 3rem;
+        padding: 0.75rem 1rem 4.5rem;
+        gap: 3.4rem;
       }
       .section-row {
         flex-direction: column;
         min-height: auto;
-        gap: 1.25rem;
-        padding: 0.5rem 0;
+        gap: 1.15rem;
+        padding: 0.65rem 0;
+      }
+      .skills-section,
+      .honors-stage {
+        min-height: auto;
+        padding: 0.75rem 0;
       }
       .model-stage {
         order: -1;
-        min-height: 260px;
+        min-height: 265px;
         width: 100%;
       }
       .model-stage::before {
-        width: 240px;
-        height: 240px;
+        width: 220px;
+        height: 220px;
       }
-      .model-box { height: 270px; }
-      .astronaut-float-shell { height: 290px; }
-      .astronaut-aura { width: 230px; height: 230px; }
-      .astronaut-ring { width: 270px; height: 270px; }
+      .model-box { height: 265px; }
+      .astronaut-float-shell { height: 265px; }
+      .astronaut-aura { width: 210px; height: 210px; }
+      .astronaut-ring { width: 250px; height: 250px; }
       .cosmos-pedestal-grid {
         grid-template-columns: 1fr 1fr;
-        gap: 1rem;
+        gap: 0.85rem;
       }
       .honors-center {
         grid-column: 1 / -1;
         order: 2;
       }
-      .milestone-planet-box { height: 210px; }
+      .milestone-planet-box { height: 195px; }
       .milestone-planet-box model-viewer { transform: scale(1.06); }
       .constellation-stage {
         height: auto;
         flex-direction: column;
-        gap: 1.35rem;
-        padding: 0.5rem 0;
+        gap: 1.2rem;
+        padding: 0.35rem 0;
       }
       .constellation-center,
       .constellation-mars-box {
-        width: 270px;
-        height: 270px;
-      }
-      .constellation-mars-aura {
         width: 250px;
         height: 250px;
+      }
+      .constellation-mars-aura {
+        width: 230px;
+        height: 230px;
       }
       .constellation-arcs-layer {
         position: static;
@@ -1735,7 +1740,7 @@ export default function App() {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 1.2rem 1.35rem;
+        gap: 1.1rem 1.25rem;
         width: 100%;
         pointer-events: auto;
       }
@@ -1743,12 +1748,16 @@ export default function App() {
         position: static;
         transform: none;
       }
+      @keyframes heroCardReveal {
+        from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.98); }
+        to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      }
     }
     @media (max-width: 768px) {
       .top-hud {
         flex-wrap: wrap;
-        padding: 0.55rem 0.9rem;
-        gap: 0.5rem;
+        padding: max(0.5rem, env(safe-area-inset-top, 0px)) 0.85rem 0.5rem;
+        gap: 0.45rem;
       }
       .hud-brand {
         order: 1;
@@ -1761,7 +1770,7 @@ export default function App() {
       .hud-nav {
         order: 3;
         width: 100%;
-        padding-top: 0.2rem;
+        padding-top: 0.18rem;
         scroll-snap-type: x proximity;
         -webkit-overflow-scrolling: touch;
       }
@@ -1776,51 +1785,60 @@ export default function App() {
       }
     }
     @media (max-width: 640px) {
+      .hud-name {
+        font-size: 0.8rem;
+        letter-spacing: 0.11em;
+      }
       .sections-wrapper {
-        padding: 0.85rem 0.85rem 3.5rem;
-        gap: 2.4rem;
+        padding: 0.65rem 0.85rem 4rem;
+        gap: 2.75rem;
       }
       .section-display {
-        font-size: clamp(1.65rem, 6.8vw, 2.2rem);
-        margin-bottom: 0.9rem;
+        font-size: clamp(1.55rem, 6.5vw, 2.05rem);
+        margin-bottom: 0.8rem;
       }
       .section-eyebrow {
-        font-size: 0.66rem;
-        letter-spacing: 0.16em;
+        font-size: 0.63rem;
+        letter-spacing: 0.15em;
       }
       .glass-panel {
-        padding: 1.2rem 1.1rem;
+        padding: 1.1rem 1rem;
         border-radius: 16px;
+        background: linear-gradient(145deg, rgba(10, 30, 56, 0.82) 0%, rgba(5, 16, 32, 0.86) 100%);
       }
       .prose-copy,
       .proj-spot-desc {
-        font-size: 0.9rem;
-        line-height: 1.65;
+        font-size: 0.88rem;
+        line-height: 1.62;
       }
-      .model-stage { min-height: 230px; }
-      .model-box { height: 240px; }
+      .model-stage { min-height: 235px; }
+      .model-box { height: 235px; }
       .neptune-model-viewer { transform: scale(1.14); }
       .constellation-center,
       .constellation-mars-box,
       .constellation-mars-aura {
-        width: 230px;
-        height: 230px;
+        width: 220px;
+        height: 220px;
+      }
+      @keyframes skillSpaceFloat {
+        0%, 100% { transform: translate3d(0, 0, 0); }
+        50% { transform: translate3d(0, -6px, 0); }
       }
       .constellation-arcs-layer {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 1rem 0.5rem;
+        gap: 0.9rem 0.45rem;
       }
       .skill-node-circle { width: 48px; height: 48px; }
       .skill-node-circle svg { width: 24px; height: 24px; }
-      .skill-node-label { font-size: 0.62rem; }
-      .milestone-planet-box { height: 170px; }
+      .skill-node-label { font-size: 0.64rem; }
+      .milestone-planet-box { height: 155px; }
       .milestone-planet-box model-viewer { transform: scale(1.02); }
-      .holo-trophy-card { min-height: 185px; padding: 0.25rem; }
-      .holo-desc { font-size: 0.92rem; }
-      .astronaut-float-shell { height: 255px; }
-      .astronaut-aura { width: 200px; height: 200px; }
-      .astronaut-ring { width: 235px; height: 235px; }
+      .holo-trophy-card { min-height: 175px; padding: 0.2rem; }
+      .holo-desc { font-size: 0.9rem; }
+      .astronaut-float-shell { height: 235px; }
+      .astronaut-aura { width: 185px; height: 185px; }
+      .astronaut-ring { width: 220px; height: 220px; }
       .about-stats-row,
       .contact-info-chips,
       .contact-row {

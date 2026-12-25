@@ -778,6 +778,7 @@ export default function SolarSystemCanvas({
       // Camera keyframes matching section layout (Solaris-style radial/tangent framing)
       let keyframes = [];
       let sectionMids = [];
+      let activeBaseFov = window.innerWidth < window.innerHeight ? 46 : 42;
 
       const buildKeyframes = () => {
         const w = window.innerWidth;
@@ -785,15 +786,18 @@ export default function SolarSystemCanvas({
         const aspect = w / h;
         const compact = w <= 1024;
         const narrow = w < h;
+        const phone = w <= 640;
 
+        activeBaseFov = narrow ? 46 : 42;
         camera.aspect = aspect;
+        camera.fov = activeBaseFov;
         camera.updateProjectionMatrix();
 
         const uranusBody = bodies[9];
         if (uranusBody?.uranusMount && uranusBody?.moonMount) {
           const uRadial = uranusBody.pos.clone().normalize();
           const uTangent = new THREE.Vector3(-uRadial.z, 0, uRadial.x);
-          const pairOffset = compact ? 2.75 : 5.2;
+          const pairOffset = phone ? 2.05 : compact ? 2.65 : 5.2;
           uranusBody.uranusMount.position.copy(uTangent).multiplyScalar(-pairOffset);
           uranusBody.moonMount.position.copy(uTangent).multiplyScalar(pairOffset);
         }
@@ -804,9 +808,10 @@ export default function SolarSystemCanvas({
           const u = idx === 0 ? new THREE.Vector3(0, 0, 1) : pos.clone().normalize();
           const v = new THREE.Vector3(-u.z, 0, u.x);
 
-          const distScale = (narrow ? 1.38 : 1.0) * cfg.camDist;
-          const tangentMul = compact ? 0.35 : cfg.align === 'center' ? 0.2 : 0.9;
-          const heightMul = compact ? 0.72 : cfg.align === 'center' ? 0.25 : 0.85;
+          const distScale =
+            (narrow ? (cfg.align === 'dual' ? 1.82 : 1.56) : 1.0) * cfg.camDist;
+          const tangentMul = compact ? 0.25 : cfg.align === 'center' ? 0.2 : 0.9;
+          const heightMul = compact ? 0.28 : cfg.align === 'center' ? 0.25 : 0.85;
           const camPos = pos
             .clone()
             .addScaledVector(u, r * distScale)
@@ -818,7 +823,8 @@ export default function SolarSystemCanvas({
 
           const look = pos.clone();
           if (compact) {
-            look.y -= r * (cfg.align === 'center' ? 0.5 : 1.05);
+            // Frame model cleanly in upper viewport stage below mobile top HUD & above card
+            look.y -= r * (cfg.align === 'center' ? 0.22 : 0.54);
           } else if (cfg.align === 'left') {
             look.addScaledVector(right, r * 1.48);
           } else if (cfg.align === 'right') {
@@ -844,7 +850,8 @@ export default function SolarSystemCanvas({
       buildKeyframes();
       window.addEventListener('resize', handleResize);
 
-      // Solar-system raycasting (hover tooltip + click-to-jump-to-section)
+      // Solar-system raycasting (hover tooltip on desktop + tap/click-to-scroll everywhere)
+      const isTouch = window.matchMedia('(pointer: coarse)').matches;
       const raycaster = new THREE.Raycaster();
       const mouse = new THREE.Vector2(9, 9);
       let pointerX = 0;
@@ -861,7 +868,7 @@ export default function SolarSystemCanvas({
       };
 
       const handlePointerMove = (e) => {
-        if (e.target?.closest?.(interactiveSelector)) {
+        if (isTouch || e.target?.closest?.(interactiveSelector)) {
           mouse.set(9, 9);
           return;
         }
@@ -869,7 +876,7 @@ export default function SolarSystemCanvas({
       };
 
       const pickModel = () => {
-        if (mouse.x > 2) {
+        if (isTouch || mouse.x > 2) {
           hoveredHit = null;
         } else {
           raycaster.setFromCamera(mouse, camera);
@@ -885,22 +892,23 @@ export default function SolarSystemCanvas({
 
         const tipEl = tipRef.current;
         if (tipEl) {
-          tipEl.style.display = hoveredHit ? 'block' : 'none';
-          if (hoveredHit) {
+          tipEl.style.display = !isTouch && hoveredHit ? 'block' : 'none';
+          if (!isTouch && hoveredHit) {
             tipEl.textContent = `${hoveredHit.userData.name} · ${hoveredHit.userData.desc}`;
             tipEl.style.left = `${Math.min(pointerX + 14, window.innerWidth - 260)}px`;
             tipEl.style.top = `${Math.min(pointerY + 14, window.innerHeight - 48)}px`;
           }
         }
-        document.body.style.cursor = hoveredHit ? 'pointer' : '';
+        document.body.style.cursor = !isTouch && hoveredHit ? 'pointer' : '';
       };
 
       const handleClick = (e) => {
         if (e.target?.closest?.(interactiveSelector)) return;
         updateMouse(e);
-        pickModel();
-        if (hoveredHit && typeof hoveredHit.userData?.index === 'number') {
-          callbacksRef.current.onSelectSection?.(hoveredHit.userData.index);
+        raycaster.setFromCamera(mouse, camera);
+        const hit = raycaster.intersectObjects(hitMeshes, false)[0]?.object || null;
+        if (hit && typeof hit.userData?.index === 'number') {
+          callbacksRef.current.onSelectSection?.(hit.userData.index);
         }
       };
 
@@ -921,9 +929,8 @@ export default function SolarSystemCanvas({
       const camLook = still
         ? (keyframes[0]?.look.clone() || new THREE.Vector3())
         : entryLookStart.clone();
-      const baseFov = 42;
       if (!still) {
-        camera.fov = 58;
+        camera.fov = activeBaseFov + 14;
         camera.updateProjectionMatrix();
       }
 
@@ -958,7 +965,7 @@ export default function SolarSystemCanvas({
         const warpPower = Math.pow(warpBell, 1.2);
 
         if (!still) {
-          const targetFov = baseFov + (1 - travelEase) * 8 + warpPower * 36;
+          const targetFov = activeBaseFov + (1 - travelEase) * 8 + warpPower * (small ? 28 : 36);
           if (Math.abs(camera.fov - targetFov) > 0.04) {
             camera.fov = targetFov;
             camera.updateProjectionMatrix();
