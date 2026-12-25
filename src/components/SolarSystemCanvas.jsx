@@ -14,7 +14,7 @@ const BODY_LAYOUT = [
   { key: 'sun', d: 0, th: 0, r: 4.8, align: 'left', spinMul: 0.45, camDist: 3.7, arcLift: 5.0 },
   { key: 'mercury', d: 21, th: 0.48, r: 1.55, align: 'right', spinMul: 1.1, camDist: 4.2, arcLift: 4.5 },
   { key: 'venus', d: 34, th: -0.24, r: 1.85, align: 'right', spinMul: 0.9, camDist: 4.1, arcLift: 5.0 },
-  { key: 'mars', d: 49, th: 0.28, r: 2.35, align: 'center', spinMul: 0.95, camDist: 3.5, arcLift: 5.5 },
+  { key: 'mars', d: 49, th: 0.28, r: 1.85, align: 'center', spinMul: 0.95, camDist: 6.1, arcLift: 5.5 },
   { key: 'earth', d: 65, th: -0.18, r: 2.05, align: 'left', spinMul: 1.0, camDist: 4.1, arcLift: 5.5 },
   {
     key: 'rocket',
@@ -805,24 +805,27 @@ export default function SolarSystemCanvas({
           const v = new THREE.Vector3(-u.z, 0, u.x);
 
           const distScale = (narrow ? 1.38 : 1.0) * cfg.camDist;
+          const tangentMul = compact ? 0.35 : cfg.align === 'center' ? 0.2 : 0.9;
+          const heightMul = compact ? 0.72 : cfg.align === 'center' ? 0.25 : 0.85;
           const camPos = pos
             .clone()
             .addScaledVector(u, r * distScale)
-            .addScaledVector(v, r * (compact ? 0.35 : 0.9));
-          camPos.y += r * (compact ? 0.72 : 0.85);
+            .addScaledVector(v, r * tangentMul);
+          camPos.y += r * heightMul;
 
           const forward = pos.clone().sub(camPos).normalize();
           const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
 
           const look = pos.clone();
           if (compact) {
-            look.y -= r * (cfg.align === 'center' ? 0.65 : 1.05);
+            look.y -= r * (cfg.align === 'center' ? 0.5 : 1.05);
           } else if (cfg.align === 'left') {
             look.addScaledVector(right, r * 1.48);
           } else if (cfg.align === 'right') {
             look.addScaledVector(right, -r * 1.48);
           } else if (cfg.align === 'center') {
-            look.y -= r * 0.12;
+            // Aim higher above Mars so the planet drops cleanly below "Building the Universe"
+            look.y += r * 0.78;
           } else if (cfg.align === 'dual') {
             look.y -= r * 0.08;
           }

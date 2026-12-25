@@ -57,10 +57,10 @@ export default function SkillsArsenal({
     const rightOuter = rest.slice(outerHalf);
 
     const groups = [
-      { nodes: leftInner, coords: computeArcPositions(leftInner.length, 'left', 305, 205) },
-      { nodes: rightInner, coords: computeArcPositions(rightInner.length, 'right', 305, 205) },
-      { nodes: leftOuter, coords: computeArcPositions(leftOuter.length, 'left', 465, 230) },
-      { nodes: rightOuter, coords: computeArcPositions(rightOuter.length, 'right', 465, 230) },
+      { nodes: leftInner, coords: computeArcPositions(leftInner.length, 'left', 360, 200) },
+      { nodes: rightInner, coords: computeArcPositions(rightInner.length, 'right', 360, 200) },
+      { nodes: leftOuter, coords: computeArcPositions(leftOuter.length, 'left', 525, 225) },
+      { nodes: rightOuter, coords: computeArcPositions(rightOuter.length, 'right', 525, 225) },
     ];
 
     return groups.flatMap(({ nodes, coords }) =>
