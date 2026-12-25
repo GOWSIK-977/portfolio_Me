@@ -44,6 +44,7 @@ export default function SkillsArsenal({
   modelViewerRef,
   eyebrow = '03 — SKILLS',
   planetName = 'Mars',
+  hideInlineModel = false,
 }) {
   const [hoveredSkill, setHoveredSkill] = useState(null);
 
@@ -82,7 +83,7 @@ export default function SkillsArsenal({
         <div className="constellation-center">
           <div className="constellation-mars-aura" aria-hidden="true" />
           <div ref={modelBoxRef} className="constellation-mars-box model-box">
-            {modelSrc && (
+            {modelSrc && !hideInlineModel && (
               <model-viewer
                 ref={modelViewerRef}
                 src={modelSrc}

@@ -1,10 +1,25 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MOON_MODEL, PLANETS, PROFILE, PROJECT_MODELS, SUN_PROFILE } from './data';
 import SpaceBackground from './components/SpaceBackground';
+import SolarSystemCanvas from './components/SolarSystemCanvas';
 import LiveLeetCode from './components/LiveLeetCode';
 import SkillsArsenal from './components/SkillsArsenal';
 import ResumeModal from './components/ResumeModal';
 import { preloadAllModels } from './utils/modelPreloader';
+
+class CanvasErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
 
 // Planet positions remain fixed; content order follows user layout:
 // 0: Sun (About), 1: Mercury (Cosmos), 2: Venus (Education), 3: Mars (Skills),
@@ -62,6 +77,7 @@ export default function App() {
   const preloadItems = useMemo(() => [...allItems, MOON_MODEL], [allItems]);
 
   const [isLoading, setIsLoading] = useState(true);
+  const [entryPhase, setEntryPhase] = useState('loading'); // 'loading' | 'entering' | 'ready'
   const [canSkipLoader, setCanSkipLoader] = useState(false);
   const [modelStates, setModelStates] = useState(() =>
     preloadItems.map((item) => ({
@@ -83,12 +99,19 @@ export default function App() {
 
   const scrollContainerRef = useRef(null);
   const rowRefs = useRef([]);
-  const modelBoxRefs = useRef([]);
-  const modelViewerRefs = useRef([]);
-  const moonBoxRef = useRef(null);
-  const moonViewerRef = useRef(null);
-  const loadedViewersRef = useRef(new Set());
-  const activeIndexRef = useRef(0);
+  const entryTimerRef = useRef(null);
+  const hasEnteredRef = useRef(false);
+
+  const triggerWorldEntry = useCallback(() => {
+    if (hasEnteredRef.current) return;
+    hasEnteredRef.current = true;
+    setIsLoading(false);
+    setEntryPhase('entering');
+    clearTimeout(entryTimerRef.current);
+    entryTimerRef.current = setTimeout(() => {
+      setEntryPhase('ready');
+    }, 3350);
+  }, []);
 
   // Preload all 3D models silently behind the minimal animated name + single-line loader
   useEffect(() => {
@@ -98,25 +121,6 @@ export default function App() {
       if (!cancelled) setCanSkipLoader(true);
     }, 3000);
 
-    const waitForModelViewers = () =>
-      new Promise((resolve) => {
-        const expected = preloadItems.filter((item) => Boolean(item.modelSrc)).length;
-        if (loadedViewersRef.current.size >= expected) {
-          resolve();
-          return;
-        }
-        const poll = setInterval(() => {
-          if (loadedViewersRef.current.size >= expected || cancelled) {
-            clearInterval(poll);
-            resolve();
-          }
-        }, 100);
-        setTimeout(() => {
-          clearInterval(poll);
-          resolve();
-        }, 1600);
-      });
-
     (async () => {
       await preloadAllModels(preloadItems, (nextStates) => {
         if (!cancelled) {
@@ -124,153 +128,19 @@ export default function App() {
         }
       });
 
-      await waitForModelViewers();
       if (cancelled) return;
 
       setTimeout(() => {
-        if (!cancelled) setIsLoading(false);
-      }, 450);
+        if (!cancelled) triggerWorldEntry();
+      }, 350);
     })();
 
     return () => {
       cancelled = true;
       clearTimeout(skipTimer);
+      clearTimeout(entryTimerRef.current);
     };
-  }, [preloadItems]);
-
-  useEffect(() => {
-    const cleanups = [];
-    const viewers = [...modelViewerRefs.current, moonViewerRef.current];
-    viewers.forEach((mv, idx) => {
-      if (!mv) return;
-      const markReady = () => loadedViewersRef.current.add(idx);
-      if (mv.loaded) {
-        markReady();
-      } else {
-        mv.addEventListener('load', markReady, { once: true });
-        mv.addEventListener('error', markReady, { once: true });
-        cleanups.push(() => {
-          mv.removeEventListener('load', markReady);
-          mv.removeEventListener('error', markReady);
-        });
-      }
-    });
-    return () => cleanups.forEach((fn) => fn());
-  }, [preloadItems]);
-
-  // Scroll-driven orbital planet movement + dynamic 3D rotation
-  useEffect(() => {
-    const scroller = scrollContainerRef.current;
-    if (!scroller) return;
-
-    const smoothedRel = new Array(allItems.length).fill(0);
-    const prevAzimuth = new Array(allItems.length).fill(null);
-    let lastScrollTop = scroller.scrollTop;
-    let scrollVelocity = 0;
-    let rafId = 0;
-
-    const animatePlanets = () => {
-      rafId = requestAnimationFrame(animatePlanets);
-
-      const currentScrollTop = scroller.scrollTop;
-      const maxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
-      const scrollProgress = Math.min(1, Math.max(0, currentScrollTop / maxScroll));
-
-      const delta = currentScrollTop - lastScrollTop;
-      lastScrollTop = currentScrollTop;
-      scrollVelocity = scrollVelocity * 0.85 + delta * 0.15;
-
-      const viewportH = window.innerHeight || 800;
-      const isCompact = window.innerWidth <= 1024;
-      let closestIdx = 0;
-      let closestDist = Infinity;
-
-      for (let i = 0; i < allItems.length; i++) {
-        const rowEl = rowRefs.current[i];
-        const boxEl = modelBoxRefs.current[i];
-        const mvEl = modelViewerRefs.current[i];
-        if (!rowEl || !boxEl) continue;
-
-        const rect = rowEl.getBoundingClientRect();
-        const rowCenter = rect.top + rect.height / 2;
-        const rawRel = (rowCenter - viewportH / 2) / viewportH;
-        const clampedRel = Math.max(-1.4, Math.min(1.4, rawRel));
-
-        const absDist = Math.abs(rawRel);
-        if (absDist < closestDist) {
-          closestDist = absDist;
-          closestIdx = i;
-        }
-
-        smoothedRel[i] += (clampedRel - smoothedRel[i]) * 0.14;
-        const rel = smoothedRel[i];
-        const key = ORDERED_MODELS[i].key;
-
-        // Skills center Mars stays centered inside the orbital ring while pulsing/rotating
-        if (key === 'mars') {
-          const ringScale = 1.04 - Math.min(Math.abs(rel), 1) * 0.12;
-          boxEl.style.transform = `scale(${ringScale.toFixed(3)})`;
-        } else {
-          const modelOnLeft = key === 'uranus' ? true : i % 2 === 0;
-          const arcRadius = isCompact ? 0 : 52;
-          const arcX = Math.sin(rel * 1.35) * arcRadius * (modelOnLeft ? -1 : 1);
-          const parallaxY = rel * (isCompact ? -16 : -40);
-          const focusScale = 1.07 - Math.min(Math.abs(rel), 1) * 0.16;
-          const tiltDeg = rel * (modelOnLeft ? -6 : 6);
-          boxEl.style.transform = `translate3d(${arcX.toFixed(1)}px, ${parallaxY.toFixed(
-            1
-          )}px, 0) scale(${focusScale.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
-
-          if (key === 'uranus' && moonBoxRef.current) {
-            const moonArcX = -arcX;
-            const moonTiltDeg = -tiltDeg;
-            moonBoxRef.current.style.transform = `translate3d(${moonArcX.toFixed(
-              1
-            )}px, ${parallaxY.toFixed(1)}px, 0) scale(${focusScale.toFixed(
-              3
-            )}) rotate(${moonTiltDeg.toFixed(2)}deg)`;
-          }
-        }
-
-        if (mvEl && (Math.abs(scrollVelocity) > 0.08 || prevAzimuth[i] === null)) {
-          const az = (i * 40 + scrollProgress * 540 + rel * 85) % 360;
-          const polar = 82 + Math.sin(rel * 1.4) * 14;
-          if (prevAzimuth[i] === null || Math.abs(az - prevAzimuth[i]) > 0.25) {
-            prevAzimuth[i] = az;
-            const dist =
-              key === 'pluto'
-                ? '3.4m'
-                : key === 'saturn'
-                  ? '5.2m'
-                  : key === 'mars' ||
-                    key === 'rocket' ||
-                    key === 'spaceship' ||
-                    key === 'uranus' ||
-                    key === 'neptune'
-                    ? 'auto'
-                    : '4.3m';
-            mvEl.setAttribute('camera-orbit', `${az.toFixed(1)}deg ${polar.toFixed(1)}deg ${dist}`);
-
-            if (key === 'uranus' && moonViewerRef.current) {
-              const moonAz = (az + 180) % 360;
-              moonViewerRef.current.setAttribute(
-                'camera-orbit',
-                `${moonAz.toFixed(1)}deg ${polar.toFixed(1)}deg auto`
-              );
-            }
-          }
-        }
-      }
-
-      if (closestIdx !== activeIndexRef.current) {
-        activeIndexRef.current = closestIdx;
-        setActiveIndex(closestIdx);
-      }
-    };
-
-    rafId = requestAnimationFrame(animatePlanets);
-    return () => cancelAnimationFrame(rafId);
-  }, [allItems.length]);
+  }, [preloadItems, triggerWorldEntry]);
 
   // Interactive pointer spotlight glow across .glass-panel boxes (zero re-renders)
   useEffect(() => {
@@ -289,10 +159,10 @@ export default function App() {
     return () => scroller.removeEventListener('pointermove', handlePointerMove);
   }, []);
 
-  const scrollToSection = (index) => {
+  const scrollToSection = useCallback((index) => {
     const rowEl = rowRefs.current[index];
     if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
+  }, []);
 
   const handleCopyEmail = async () => {
     try {
@@ -481,11 +351,11 @@ export default function App() {
       gap: 4.5rem;
     }
     .section-row {
-      min-height: 540px;
+      min-height: 92vh;
       display: flex;
       align-items: center;
       gap: 2.6rem;
-      padding: 1rem 0;
+      padding: 2rem 0;
     }
     .section-col {
       flex: 1;
@@ -672,7 +542,7 @@ export default function App() {
       align-items: center;
       justify-content: center;
       min-height: 410px;
-      perspective: 900px;
+      pointer-events: none;
     }
     .model-stage::before {
       content: '';
@@ -680,7 +550,7 @@ export default function App() {
       width: 310px;
       height: 310px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(25, 226, 200, 0.16) 0%, rgba(91, 142, 230, 0.08) 45%, transparent 72%);
+      background: radial-gradient(circle, rgba(25, 226, 200, 0.08) 0%, rgba(91, 142, 230, 0.04) 45%, transparent 72%);
       filter: blur(22px);
       pointer-events: none;
     }
@@ -688,7 +558,7 @@ export default function App() {
       width: 100%;
       height: 420px;
       background: transparent;
-      will-change: transform;
+      pointer-events: none;
     }
     .model-box model-viewer {
       width: 100%;
@@ -703,10 +573,12 @@ export default function App() {
 
     /* Image 2: Circular Orbital Skills Arsenal */
     .skills-section {
+      min-height: 95vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 1rem 0 2rem;
+      justify-content: center;
+      padding: 2rem 0;
     }
     .arsenal-wrap {
       width: 100%;
@@ -973,10 +845,12 @@ export default function App() {
 
     /* Milestones: Uranus (Left) + Box-Free Auto-Changing Achievements (Center) + Moon (Right) */
     .honors-stage {
+      min-height: 95vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 1rem 0 2rem;
+      justify-content: center;
+      padding: 2rem 0;
     }
     .cosmos-pedestal-grid {
       position: relative;
@@ -1532,9 +1406,58 @@ export default function App() {
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.55s ease, visibility 0.55s ease;
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.6s ease;
       padding: 1.5rem;
       overflow: hidden;
+    }
+    .loading-overlay.exiting .loading-stage {
+      animation: loaderStageWarp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes loaderStageWarp {
+      0% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.22); }
+    }
+    /* Peripheral Optical Motion-Blur Vignette during Hyperspace Warp */
+    .warp-optical-blur {
+      position: fixed;
+      inset: 0;
+      z-index: 38;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 50%, transparent 40%, rgba(16, 185, 198, 0.1) 75%, rgba(88, 28, 135, 0.22) 100%);
+      backdrop-filter: blur(2.5px);
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 36%, #000 84%);
+      mask-image: radial-gradient(circle at 50% 50%, transparent 36%, #000 84%);
+      animation: opticalWarpEnvelope 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes opticalWarpEnvelope {
+      0% { opacity: 0; transform: scale(0.95); }
+      25% { opacity: 0.95; transform: scale(1.04); }
+      68% { opacity: 0.85; transform: scale(1.02); }
+      100% { opacity: 0; transform: scale(1.12); }
+    }
+    .app-container.entering .top-hud {
+      animation: hudFloatReveal 0.95s cubic-bezier(0.22, 1, 0.36, 1) 2.25s both;
+    }
+    .app-container.entering .hero-entry-col {
+      animation: heroCardReveal 1.05s cubic-bezier(0.22, 1, 0.36, 1) 2.35s both;
+    }
+    @keyframes hudFloatReveal {
+      from { opacity: 0; transform: translate3d(0, -18px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes heroCardReveal {
+      from { opacity: 0; transform: translate3d(28px, 14px, 0) scale(0.97); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .loading-overlay.exiting .loading-stage,
+      .warp-optical-blur,
+      .app-container.entering .top-hud,
+      .app-container.entering .hero-entry-col {
+        animation: none !important;
+      }
+      .warp-optical-blur { display: none !important; }
     }
     .loading-overlay::before {
       content: '';
@@ -1932,7 +1855,11 @@ export default function App() {
       <style>{styling}</style>
 
       {/* Deep-Space Solar-Orbit Loader (Opaque, World-Entry Wording) */}
-      <div className={`loading-overlay${isLoading ? ' visible' : ''}`}>
+      <div
+        className={`loading-overlay${isLoading ? ' visible' : ''}${
+          entryPhase === 'entering' ? ' exiting' : ''
+        }`}
+      >
         <div className="loading-stage">
           <div className="loader-solar-emblem" aria-hidden="true">
             <div className="loader-sun-core" />
@@ -1985,7 +1912,7 @@ export default function App() {
             <button
               type="button"
               className="skip-loader-btn"
-              onClick={() => setIsLoading(false)}
+              onClick={triggerWorldEntry}
             >
               Launch Universe →
             </button>
@@ -1996,14 +1923,28 @@ export default function App() {
       <ResumeModal isOpen={resumeOpen} onClose={() => setResumeOpen(false)} />
 
       <div
-        className="app-container"
+        className={`app-container${entryPhase === 'entering' ? ' entering' : ''}`}
         style={{
-          opacity: isLoading ? 0 : 1,
           pointerEvents: isLoading ? 'none' : 'auto',
-          transition: 'opacity 0.55s ease',
         }}
       >
         <SpaceBackground />
+
+        {entryPhase === 'entering' && (
+          <div className="warp-optical-blur" aria-hidden="true" />
+        )}
+
+        <CanvasErrorBoundary>
+          <SolarSystemCanvas
+            items={allItems}
+            moonModel={MOON_MODEL}
+            scrollContainerRef={scrollContainerRef}
+            rowRefs={rowRefs}
+            hasEntered={!isLoading}
+            onSelectSection={scrollToSection}
+            onActiveSectionChange={setActiveIndex}
+          />
+        </CanvasErrorBoundary>
 
         <header className="top-hud">
           <div className="hud-brand">
@@ -2061,36 +2002,10 @@ export default function App() {
               className="section-row"
             >
               <div className="model-stage">
-                <div
-                  ref={(el) => {
-                    modelBoxRefs.current[0] = el;
-                  }}
-                  className="model-box"
-                >
-                  <model-viewer
-                    ref={(el) => {
-                      modelViewerRefs.current[0] = el;
-                    }}
-                    src={allItems[0].modelSrc}
-                    alt="Sun"
-                    loading="eager"
-                    reveal="auto"
-                    auto-rotate
-                    auto-rotate-delay="0"
-                    rotation-per-second="20deg"
-                    autoplay
-                    camera-controls
-                    disable-zoom
-                    interaction-prompt="none"
-                    exposure="1.4"
-                    shadow-intensity="0"
-                    field-of-view="30deg"
-                    camera-orbit="0deg 85deg 4.3m"
-                  />
-                </div>
+                <div className="model-box" aria-hidden="true" />
               </div>
 
-              <div className="section-col">
+              <div className="section-col hero-entry-col">
                 <div className="section-eyebrow">PORTFOLIO UNIVERSE · B.TECH INFORMATION TECHNOLOGY</div>
                 <h1 className="section-display">
                   Gowsik <span className="accent-cyan">B</span>
@@ -2180,31 +2095,7 @@ export default function App() {
               </div>
 
               <div className="model-stage">
-                <div
-                  ref={(el) => {
-                    modelBoxRefs.current[1] = el;
-                  }}
-                  className="model-box"
-                >
-                  <model-viewer
-                    ref={(el) => {
-                      modelViewerRefs.current[1] = el;
-                    }}
-                    src={allItems[1].modelSrc}
-                    alt="Mercury"
-                    loading="eager"
-                    reveal="auto"
-                    auto-rotate
-                    autoplay
-                    camera-controls
-                    disable-zoom
-                    interaction-prompt="none"
-                    exposure="1.3"
-                    shadow-intensity="0"
-                    field-of-view="30deg"
-                    camera-orbit="0deg 85deg 4.3m"
-                  />
-                </div>
+                <div className="model-box" aria-hidden="true" />
               </div>
             </section>
 
@@ -2238,31 +2129,7 @@ export default function App() {
               </div>
 
               <div className="model-stage">
-                <div
-                  ref={(el) => {
-                    modelBoxRefs.current[2] = el;
-                  }}
-                  className="model-box"
-                >
-                  <model-viewer
-                    ref={(el) => {
-                      modelViewerRefs.current[2] = el;
-                    }}
-                    src={allItems[2].modelSrc}
-                    alt="Venus"
-                    loading="eager"
-                    reveal="auto"
-                    auto-rotate
-                    autoplay
-                    camera-controls
-                    disable-zoom
-                    interaction-prompt="none"
-                    exposure="1.35"
-                    shadow-intensity="0"
-                    field-of-view="30deg"
-                    camera-orbit="0deg 85deg 4.3m"
-                  />
-                </div>
+                <div className="model-box" aria-hidden="true" />
               </div>
             </section>
 
@@ -2277,12 +2144,7 @@ export default function App() {
                 eyebrow="03 — SKILLS"
                 planetName="Mars"
                 modelSrc={allItems[3].modelSrc}
-                modelBoxRef={(el) => {
-                  modelBoxRefs.current[3] = el;
-                }}
-                modelViewerRef={(el) => {
-                  modelViewerRefs.current[3] = el;
-                }}
+                hideInlineModel
               />
             </section>
 
@@ -2294,32 +2156,7 @@ export default function App() {
 
               const modelStageEl = (
                 <div key="model" className="model-stage">
-                  <div
-                    ref={(el) => {
-                      modelBoxRefs.current[idx] = el;
-                    }}
-                    className="model-box"
-                  >
-                    <model-viewer
-                      ref={(el) => {
-                        modelViewerRefs.current[idx] = el;
-                      }}
-                      src={allItems[idx].modelSrc}
-                      alt={showcase.alt}
-                      loading="eager"
-                      reveal="auto"
-                      auto-rotate
-                      autoplay
-                      camera-controls
-                      disable-zoom
-                      interaction-prompt="none"
-                      exposure={showcase.exposure}
-                      shadow-intensity="0"
-                      orientation={showcase.orientation}
-                      field-of-view={showcase.fieldOfView}
-                      camera-orbit={showcase.cameraOrbit}
-                    />
-                  </div>
+                  <div className="model-box" aria-hidden="true" />
                 </div>
               );
 
@@ -2415,31 +2252,7 @@ export default function App() {
               </div>
 
               <div className="model-stage">
-                <div
-                  ref={(el) => {
-                    modelBoxRefs.current[7] = el;
-                  }}
-                  className="model-box"
-                >
-                  <model-viewer
-                    ref={(el) => {
-                      modelViewerRefs.current[7] = el;
-                    }}
-                    src={allItems[7].modelSrc}
-                    alt="Jupiter"
-                    loading="eager"
-                    reveal="auto"
-                    auto-rotate
-                    autoplay
-                    camera-controls
-                    disable-zoom
-                    interaction-prompt="none"
-                    exposure="1.3"
-                    shadow-intensity="0"
-                    field-of-view="30deg"
-                    camera-orbit="0deg 85deg 4.3m"
-                  />
-                </div>
+                <div className="model-box" aria-hidden="true" />
               </div>
             </section>
 
@@ -2451,33 +2264,7 @@ export default function App() {
               className="section-row"
             >
               <div className="model-stage">
-                <div
-                  ref={(el) => {
-                    modelBoxRefs.current[8] = el;
-                  }}
-                  className="model-box"
-                >
-                  <model-viewer
-                    ref={(el) => {
-                      modelViewerRefs.current[8] = el;
-                    }}
-                    src={allItems[8].modelSrc}
-                    alt="Saturn"
-                    loading="eager"
-                    reveal="auto"
-                    auto-rotate
-                    auto-rotate-delay="0"
-                    rotation-per-second="42deg"
-                    autoplay
-                    camera-controls
-                    disable-zoom
-                    interaction-prompt="none"
-                    exposure="1.45"
-                    shadow-intensity="0"
-                    field-of-view="30deg"
-                    camera-orbit="0deg 74deg 5.2m"
-                  />
-                </div>
+                <div className="model-box" aria-hidden="true" />
               </div>
 
               <div className="section-col">
@@ -2517,31 +2304,7 @@ export default function App() {
 
               <div className="cosmos-pedestal-grid">
                 <div className="milestone-planet-stage">
-                  <div
-                    ref={(el) => {
-                      modelBoxRefs.current[9] = el;
-                    }}
-                    className="milestone-planet-box model-box"
-                  >
-                    <model-viewer
-                      ref={(el) => {
-                        modelViewerRefs.current[9] = el;
-                      }}
-                      src={allItems[9].modelSrc}
-                      alt="Uranus"
-                      loading="eager"
-                      reveal="auto"
-                      auto-rotate
-                      autoplay
-                      camera-controls
-                      disable-zoom
-                      interaction-prompt="none"
-                      exposure="1.0"
-                      shadow-intensity="0"
-                      field-of-view="30deg"
-                      camera-orbit="0deg 85deg auto"
-                    />
-                  </div>
+                  <div className="milestone-planet-box model-box" aria-hidden="true" />
                 </div>
 
                 <div
@@ -2604,24 +2367,7 @@ export default function App() {
                 </div>
 
                 <div className="milestone-planet-stage">
-                  <div ref={moonBoxRef} className="milestone-planet-box model-box">
-                    <model-viewer
-                      ref={moonViewerRef}
-                      src={MOON_MODEL.modelSrc}
-                      alt="Moon"
-                      loading="eager"
-                      reveal="auto"
-                      auto-rotate
-                      autoplay
-                      camera-controls
-                      disable-zoom
-                      interaction-prompt="none"
-                      exposure="1.2"
-                      shadow-intensity="0"
-                      field-of-view="30deg"
-                      camera-orbit="0deg 85deg auto"
-                    />
-                  </div>
+                  <div className="milestone-planet-box model-box" aria-hidden="true" />
                 </div>
               </div>
             </section>
@@ -2634,32 +2380,7 @@ export default function App() {
               className="section-row"
             >
               <div className="model-stage">
-                <div
-                  ref={(el) => {
-                    modelBoxRefs.current[10] = el;
-                  }}
-                  className="model-box"
-                >
-                  <model-viewer
-                    ref={(el) => {
-                      modelViewerRefs.current[10] = el;
-                    }}
-                    src={allItems[10].modelSrc}
-                    alt="Neptune"
-                    loading="eager"
-                    reveal="auto"
-                    auto-rotate
-                    autoplay
-                    camera-controls
-                    disable-zoom
-                    interaction-prompt="none"
-                    className="neptune-model-viewer"
-                    exposure="1.0"
-                    shadow-intensity="0"
-                    field-of-view="30deg"
-                    camera-orbit="0deg 85deg auto"
-                  />
-                </div>
+                <div className="model-box" aria-hidden="true" />
               </div>
 
               <div className="section-col">
@@ -2808,36 +2529,10 @@ export default function App() {
 
               {/* Floating Zero-Gravity Astronaut */}
               <div className="model-stage">
-                <div className="astronaut-float-shell">
+                <div className="astronaut-float-shell" style={{ pointerEvents: 'none' }}>
                   <div className="astronaut-aura" aria-hidden="true" />
                   <div className="astronaut-ring" aria-hidden="true" />
-                  <div
-                    ref={(el) => {
-                      modelBoxRefs.current[11] = el;
-                    }}
-                    className="model-box"
-                  >
-                    <model-viewer
-                      ref={(el) => {
-                        modelViewerRefs.current[11] = el;
-                      }}
-                      src={allItems[11].modelSrc}
-                      alt="Floating Astronaut — Contact"
-                      loading="eager"
-                      reveal="auto"
-                      auto-rotate
-                      auto-rotate-delay="0"
-                      rotation-per-second="48deg"
-                      autoplay
-                      camera-controls
-                      disable-zoom
-                      interaction-prompt="none"
-                      exposure="1.35"
-                      shadow-intensity="0"
-                      field-of-view="32deg"
-                      camera-orbit="0deg 78deg 3.4m"
-                    />
-                  </div>
+                  <div className="model-box" aria-hidden="true" />
                 </div>
               </div>
             </section>
