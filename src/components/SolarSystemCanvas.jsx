@@ -11,7 +11,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
  * - `align`: 'left' | 'right' | 'center' | 'dual' matching the section UI layout
  */
 const BODY_LAYOUT = [
-  { key: 'sun', d: 0, th: 0, r: 4.8, align: 'left', spinMul: 0.45, camDist: 3.7, arcLift: 5.0 },
+  { key: 'sun', d: 0, th: 0, r: 4.3, align: 'left', spinMul: 0.45, camDist: 3.95, arcLift: 5.0 },
   { key: 'mercury', d: 21, th: 0.48, r: 1.55, align: 'right', spinMul: 1.1, camDist: 4.2, arcLift: 4.5 },
   { key: 'venus', d: 34, th: -0.24, r: 1.85, align: 'right', spinMul: 0.9, camDist: 4.1, arcLift: 5.0 },
   { key: 'mars', d: 49, th: 0.28, r: 1.85, align: 'center', spinMul: 0.95, camDist: 6.1, arcLift: 5.5 },
@@ -691,6 +691,11 @@ export default function SolarSystemCanvas({
             orbitLine,
             baseY: 0,
           });
+        } else if (cfg.key === 'sun') {
+          // Hero Sun is rendered directly via the React <Sun /> component from sun/Sun.jsx
+          const spinGroup = new THREE.Group();
+          anchor.add(spinGroup);
+          bodies.push({ cfg, pos, anchor, spinGroup, orbitLine, baseY: 0 });
         } else {
           const spinGroup = new THREE.Group();
           anchor.add(spinGroup);
@@ -700,8 +705,8 @@ export default function SolarSystemCanvas({
             cfg.r,
             item.glow || '#19E2C8',
             glowTexture,
-            cfg.key === 'sun' ? 3.8 : 3.0,
-            cfg.key === 'sun' ? 0.42 : 0.25
+            3.0,
+            0.25
           );
           glowSprites.push({ sprite: bodyGlow, mount: anchor, radius: cfg.r });
 
@@ -810,8 +815,8 @@ export default function SolarSystemCanvas({
 
           const distScale =
             (narrow ? (cfg.align === 'dual' ? 1.82 : 1.56) : 1.0) * cfg.camDist;
-          const tangentMul = compact ? 0.25 : cfg.align === 'center' ? 0.2 : 0.9;
-          const heightMul = compact ? 0.28 : cfg.align === 'center' ? 0.25 : 0.85;
+          const tangentMul = compact ? 0.25 : cfg.align === 'center' ? 0.2 : idx === 0 ? 0.28 : 0.9;
+          const heightMul = compact ? 0.28 : cfg.align === 'center' ? 0.25 : idx === 0 ? 0.18 : 0.85;
           const camPos = pos
             .clone()
             .addScaledVector(u, r * distScale)

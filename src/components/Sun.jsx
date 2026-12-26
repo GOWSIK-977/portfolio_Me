@@ -1,4 +1,4 @@
-import React from 'react';
+import ShaderSun from '../../sun/Sun.jsx';
 
 export default function Sun({ onClick, isDimmed }) {
   const styling = `
@@ -14,36 +14,20 @@ export default function Sun({ onClick, isDimmed }) {
       transition: filter 0.3s ease, opacity 0.3s ease;
       opacity: ${isDimmed ? 0.35 : 1};
     }
-    /* Sun model only: outer glow removed per request */
   `;
 
   return (
     <>
       <style>{styling}</style>
-      <div 
-        id="sun" 
-        className="sun-body" 
+      <div
+        id="sun"
+        className="sun-body"
         onClick={onClick}
         title="Open Guide"
       >
-        <model-viewer
-          src="/models/sun/Sun_Animated.glb"
-          alt="Sun"
-          auto-rotate
-          autoplay
-          camera-controls
-          disable-zoom
-          exposure="1"
-          shadow-intensity="0"
-          style={{
-            width: '100%',
-            height: '100%',
-            borderRadius: '50%',
-            overflow: 'hidden',
-            background: 'transparent',
-            pointerEvents: 'none'
-          }}
-        />
+        <div style={{ width: '100%', height: '100%', pointerEvents: 'none' }}>
+          <ShaderSun quality="auto" intensity={1.08} />
+        </div>
       </div>
     </>
   );

@@ -5,6 +5,7 @@ import SolarSystemCanvas from './components/SolarSystemCanvas';
 import LiveLeetCode from './components/LiveLeetCode';
 import SkillsArsenal from './components/SkillsArsenal';
 import ResumeModal from './components/ResumeModal';
+import HeroSun from '../sun/Sun.jsx';
 import { preloadAllModels } from './utils/modelPreloader';
 
 class CanvasErrorBoundary extends Component {
@@ -362,7 +363,7 @@ export default function App() {
       min-width: 0;
     }
 
-    /* Typography matching Screenshots 1, 2, 3, 4 */
+    /* Typography */
     .section-eyebrow {
       font-family: 'Orbitron', sans-serif;
       font-size: 0.74rem;
@@ -390,7 +391,7 @@ export default function App() {
       color: #19E2C8;
     }
 
-    /* Luminous Frosted Glass Card with Interactive Spotlight, Rim & Top Light Beam */
+    /* Luminous Frosted Glass Card with Interactive Spotlight */
     .glass-panel {
       position: relative;
       overflow: hidden;
@@ -487,7 +488,7 @@ export default function App() {
       gap: 0.75rem;
     }
 
-    /* Image 1: 3 Clean Stat Cards below About panel */
+    /* Stat Cards below About panel */
     .about-stats-row {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -533,7 +534,7 @@ export default function App() {
       text-transform: uppercase;
     }
 
-    /* 3D Model Container with Ambient Cosmic Lighting */
+    /* 3D Model Container */
     .model-stage {
       position: relative;
       flex: 1;
@@ -554,24 +555,26 @@ export default function App() {
       filter: blur(22px);
       pointer-events: none;
     }
+    .sun-hero-stage::before {
+      display: none;
+    }
     .model-box {
       width: 100%;
       height: 420px;
       background: transparent;
       pointer-events: none;
     }
-    .model-box model-viewer {
-      width: 100%;
-      height: 100%;
-      background: transparent;
-      touch-action: pan-y;
-      filter: brightness(1.32) contrast(1.1) drop-shadow(0 0 26px rgba(126, 239, 226, 0.22));
+    .sun-hero-stage {
+      min-height: 540px;
+    }
+    .sun-hero-box {
+      height: 540px;
     }
     .neptune-model-viewer {
       transform: scale(1.36);
     }
 
-    /* Image 2: Circular Orbital Skills Arsenal */
+    /* Double-Arc Orbital Skills Constellation */
     .skills-section {
       min-height: 95vh;
       display: flex;
@@ -585,41 +588,6 @@ export default function App() {
       display: flex;
       flex-direction: column;
       align-items: center;
-    }
-    .arsenal-sub {
-      font-size: 0.92rem;
-      color: rgba(215, 232, 248, 0.72);
-      text-align: center;
-      margin-bottom: 1.25rem;
-    }
-    .arsenal-filters {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.6rem;
-      margin-bottom: 2rem;
-    }
-    .arsenal-tab {
-      padding: 0.5rem 1.05rem;
-      border-radius: 999px;
-      border: 1px solid rgba(25, 226, 200, 0.2);
-      background: rgba(6, 20, 36, 0.7);
-      color: rgba(226, 238, 248, 0.78);
-      font-family: 'Exo 2', sans-serif;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .arsenal-tab:hover {
-      border-color: #19E2C8;
-      color: #FFFFFF;
-    }
-    .arsenal-tab.active {
-      background: rgba(25, 226, 200, 0.16);
-      border-color: #19E2C8;
-      color: #FFFFFF;
-      box-shadow: 0 0 18px rgba(25, 226, 200, 0.25);
     }
     @keyframes orbitSpin {
       to { transform: rotate(360deg); }
@@ -722,7 +690,7 @@ export default function App() {
       color: #7CEFE2;
     }
 
-    /* Image 3: Numbered Project Spotlight Card */
+    /* Project Spotlight Cards */
     .projects-wrapper {
       display: flex;
       flex-direction: column;
@@ -843,7 +811,7 @@ export default function App() {
       color: rgba(226, 238, 248, 0.75);
     }
 
-    /* Milestones: Uranus (Left) + Box-Free Auto-Changing Achievements (Center) + Moon (Right) */
+    /* Milestones: Uranus (Left) + Auto-Changing Achievements (Center) + Moon (Right) */
     .honors-stage {
       min-height: 95vh;
       display: flex;
@@ -873,9 +841,6 @@ export default function App() {
       width: 100%;
       height: 390px;
     }
-    .milestone-planet-box model-viewer {
-      transform: scale(1.18);
-    }
     .honors-center {
       display: flex;
       flex-direction: column;
@@ -899,12 +864,8 @@ export default function App() {
       animation: holoFadeIn 0.4s ease both;
     }
     @keyframes holoFadeIn {
-      from {
-        opacity: 0;
-      }
-      to {
-        opacity: 1;
-      }
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
     .holo-top {
       display: flex;
@@ -1072,9 +1033,6 @@ export default function App() {
     .contact-chip:hover {
       transform: translateY(-2px);
       border-color: rgba(126, 239, 226, 0.7);
-      box-shadow:
-        inset 0 1px 0 rgba(215, 255, 250, 0.38),
-        0 0 26px rgba(25, 226, 200, 0.24);
     }
     .contact-chip-label {
       font-family: 'Orbitron', sans-serif;
@@ -1126,7 +1084,7 @@ export default function App() {
       cursor: pointer;
     }
 
-    /* Live LeetCode Styles (Compact) */
+    /* Live LeetCode Styles */
     .glass-panel.lc-panel {
       padding: 1.05rem 1.2rem;
     }
@@ -1390,7 +1348,7 @@ export default function App() {
     .resume-doc p, .resume-doc li { font-size: 0.85rem; line-height: 1.55; color: rgba(226, 238, 248, 0.86); }
     .resume-doc ul { padding-left: 1.15rem; display: flex; flex-direction: column; gap: 0.3rem; }
 
-    /* Deep-Space Opaque Loading Screen (No Background Bleed, Word-Safe Animation) */
+    /* Deep-Space Opaque Loading Screen */
     .loading-overlay {
       position: fixed;
       inset: 0;
@@ -1417,7 +1375,6 @@ export default function App() {
       0% { opacity: 1; transform: scale(1); }
       100% { opacity: 0; transform: scale(1.22); }
     }
-    /* Peripheral Optical Motion-Blur Vignette during Hyperspace Warp */
     .warp-optical-blur {
       position: fixed;
       inset: 0;
@@ -1442,6 +1399,13 @@ export default function App() {
     .app-container.entering .hero-entry-col {
       animation: heroCardReveal 1.05s cubic-bezier(0.22, 1, 0.36, 1) 2.35s both;
     }
+    .app-container.entering .hero-sun-reveal {
+      animation: heroSunReveal 1.1s cubic-bezier(0.22, 1, 0.36, 1) 2.1s both;
+    }
+    @keyframes heroSunReveal {
+      from { opacity: 0; transform: scale(0.72); }
+      to { opacity: 1; transform: scale(1); }
+    }
     @keyframes hudFloatReveal {
       from { opacity: 0; transform: translate3d(0, -18px, 0); }
       to { opacity: 1; transform: translate3d(0, 0, 0); }
@@ -1454,7 +1418,8 @@ export default function App() {
       .loading-overlay.exiting .loading-stage,
       .warp-optical-blur,
       .app-container.entering .top-hud,
-      .app-container.entering .hero-entry-col {
+      .app-container.entering .hero-entry-col,
+      .app-container.entering .hero-sun-reveal {
         animation: none !important;
       }
       .warp-optical-blur { display: none !important; }
@@ -1538,21 +1503,9 @@ export default function App() {
       height: 7px;
       border-radius: 50%;
     }
-    .loader-planet-dot.p1 {
-      background: #FFD700;
-      box-shadow: 0 0 10px #FFD700;
-    }
-    .loader-planet-dot.p2 {
-      background: #19E2C8;
-      box-shadow: 0 0 12px #19E2C8;
-      width: 8px;
-      height: 8px;
-      top: -4px;
-    }
-    .loader-planet-dot.p3 {
-      background: #7ECEF4;
-      box-shadow: 0 0 10px #7ECEF4;
-    }
+    .loader-planet-dot.p1 { background: #FFD700; box-shadow: 0 0 10px #FFD700; }
+    .loader-planet-dot.p2 { background: #19E2C8; box-shadow: 0 0 12px #19E2C8; width: 8px; height: 8px; top: -4px; }
+    .loader-planet-dot.p3 { background: #7ECEF4; box-shadow: 0 0 10px #7ECEF4; }
     .loader-eyebrow {
       font-family: 'Orbitron', sans-serif;
       font-size: clamp(0.62rem, 1.5vw, 0.74rem);
@@ -1590,10 +1543,7 @@ export default function App() {
       letter-spacing: 0.08em;
       line-height: 1.15;
     }
-    .loading-word {
-      display: inline-flex;
-      white-space: nowrap;
-    }
+    .loading-word { display: inline-flex; white-space: nowrap; }
     .loading-char {
       display: inline-block;
       background: linear-gradient(120deg, #FFFFFF 0%, #7CEFE2 45%, #19E2C8 75%, #FFD700 100%);
@@ -1706,6 +1656,8 @@ export default function App() {
         height: 220px;
       }
       .model-box { height: 265px; }
+      .sun-hero-stage { min-height: 320px; }
+      .sun-hero-box { height: 320px; }
       .astronaut-float-shell { height: 265px; }
       .astronaut-aura { width: 210px; height: 210px; }
       .astronaut-ring { width: 250px; height: 250px; }
@@ -1718,7 +1670,6 @@ export default function App() {
         order: 2;
       }
       .milestone-planet-box { height: 195px; }
-      .milestone-planet-box model-viewer { transform: scale(1.06); }
       .constellation-stage {
         height: auto;
         flex-direction: column;
@@ -1759,14 +1710,8 @@ export default function App() {
         padding: max(0.5rem, env(safe-area-inset-top, 0px)) 0.85rem 0.5rem;
         gap: 0.45rem;
       }
-      .hud-brand {
-        order: 1;
-      }
-      .hud-actions {
-        display: flex;
-        order: 2;
-        margin-left: auto;
-      }
+      .hud-brand { order: 1; }
+      .hud-actions { display: flex; order: 2; margin-left: auto; }
       .hud-nav {
         order: 3;
         width: 100%;
@@ -1813,7 +1758,8 @@ export default function App() {
       }
       .model-stage { min-height: 235px; }
       .model-box { height: 235px; }
-      .neptune-model-viewer { transform: scale(1.14); }
+      .sun-hero-stage { min-height: 280px; }
+      .sun-hero-box { height: 280px; }
       .constellation-center,
       .constellation-mars-box,
       .constellation-mars-aura {
@@ -1833,7 +1779,6 @@ export default function App() {
       .skill-node-circle svg { width: 24px; height: 24px; }
       .skill-node-label { font-size: 0.64rem; }
       .milestone-planet-box { height: 155px; }
-      .milestone-planet-box model-viewer { transform: scale(1.02); }
       .holo-trophy-card { min-height: 175px; padding: 0.2rem; }
       .holo-desc { font-size: 0.9rem; }
       .astronaut-float-shell { height: 235px; }
@@ -1872,7 +1817,7 @@ export default function App() {
     <>
       <style>{styling}</style>
 
-      {/* Deep-Space Solar-Orbit Loader (Opaque, World-Entry Wording) */}
+      {/* Deep-Space Solar-Orbit Loader */}
       <div
         className={`loading-overlay${isLoading ? ' visible' : ''}${
           entryPhase === 'entering' ? ' exiting' : ''
@@ -2019,8 +1964,10 @@ export default function App() {
               }}
               className="section-row"
             >
-              <div className="model-stage">
-                <div className="model-box" aria-hidden="true" />
+              <div className="model-stage sun-hero-stage hero-sun-reveal" style={{ pointerEvents: 'auto' }}>
+                <div className="model-box sun-hero-box" style={{ pointerEvents: 'auto' }}>
+                  <HeroSun quality="auto" intensity={1.08} />
+                </div>
               </div>
 
               <div className="section-col hero-entry-col">
@@ -2030,11 +1977,11 @@ export default function App() {
                 </h1>
                 <div className="glass-panel">
                   <p className="prose-copy">
-                    B.Tech Information Technology undergraduate at{' '}
-                    <strong>Kongu Engineering College</strong> (8.51* CGPA) with a strong
-                    foundation in software engineering, database systems, and applied AI. I design
-                    and deliver scalable, reliable solutions across web platforms, data
-                    architectures, and real-time intelligent systems.
+                    Information Technology undergraduate at{' '}
+                    <strong>Kongu Engineering College</strong> (8.45* CGPA) with hands-on
+                    experience in full-stack development, Java, Python, and IoT-based applications.
+                    I build scalable solutions using React.js, Node.js, Flask, MongoDB, and AI
+                    integration.
                   </p>
                   <div className="btn-row">
                     <button type="button" className="c-btn" onClick={() => scrollToSection(1)}>
@@ -2061,7 +2008,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* 01: ABOUT — MERCURY (Image 1 Style) */}
+            {/* 01: ABOUT — MERCURY */}
             <section
               ref={(el) => {
                 rowRefs.current[1] = el;
@@ -2075,23 +2022,31 @@ export default function App() {
                 </h2>
                 <div className="glass-panel">
                   <p className="prose-copy">
-                    I&apos;m a motivated Information Technology undergraduate at Kongu Engineering
-                    College (2024–2028) seeking to apply programming and problem-solving skills in
-                    real-world software engineering environments.
+                    I&apos;m a B.Tech Information Technology undergraduate at Kongu Engineering
+                    College (2024–2028) passionate about software engineering, algorithmic problem
+                    solving, and building scalable digital products.
                   </p>
                   <p className="prose-copy">
-                    From architecting end-to-end applications and structured database systems with
-                    React, Node.js, Flask, PostgreSQL, and MongoDB to engineering real-time Edge AI
-                    solutions, I pair clean implementation with continuous algorithmic practice on
-                    LeetCode to deliver impactful results across diverse technical teams.
+                    From full-stack platforms using React.js, Node.js, Express.js, Flask, FastAPI,
+                    MongoDB, and PostgreSQL to Edge AI & IoT systems powered by YOLOv8 and ESP32, I
+                    focus on clean engineering that delivers measurable real-world impact.
                   </p>
-                  <button
-                    type="button"
-                    className="btn-ghost"
-                    onClick={() => setResumeOpen(true)}
-                  >
-                    ⬇ Download Resume
-                  </button>
+                  <div className="btn-row">
+                    <a
+                      href="/RESUME_0.pdf"
+                      download="GOWSIK_B_Resume.pdf"
+                      className="btn-ghost"
+                    >
+                      ⬇ Download Resume
+                    </a>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() => setResumeOpen(true)}
+                    >
+                      Preview Resume
+                    </button>
+                  </div>
                 </div>
 
                 <div className="about-stats-row">
@@ -2100,12 +2055,12 @@ export default function App() {
                     <div className="about-stat-label">PROJECTS</div>
                   </div>
                   <div className="about-stat-card">
-                    <div className="about-stat-num">15+</div>
+                    <div className="about-stat-num">16+</div>
                     <div className="about-stat-label">TECHNOLOGIES</div>
                   </div>
                   <div className="about-stat-card">
                     <div className="about-stat-num" style={{ color: '#FFB84D' }}>
-                      8.51*
+                      8.45*
                     </div>
                     <div className="about-stat-label">B.TECH CGPA</div>
                   </div>
@@ -2151,7 +2106,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* 03: SKILLS — MARS (Orbital Ring + Filters) */}
+            {/* 03: SKILLS — MARS (Orbital Double Arc) */}
             <section
               ref={(el) => {
                 rowRefs.current[3] = el;
@@ -2390,7 +2345,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* 08: FOCUS & SOFT SKILLS — NEPTUNE */}
+            {/* 08: FOCUS & STRENGTHS — NEPTUNE */}
             <section
               ref={(el) => {
                 rowRefs.current[10] = el;
@@ -2410,29 +2365,32 @@ export default function App() {
                   <div className="clean-list">
                     <div className="clean-item-card">
                       <div className="clean-item-top">
-                        <span className="clean-item-title">Database Management Systems</span>
-                        <span className="clean-item-badge">AREA OF INTEREST</span>
+                        <span className="clean-item-title">Full Stack & API Engineering</span>
+                        <span className="clean-item-badge">CORE STACK</span>
                       </div>
                       <div className="clean-item-sub">
-                        Relational & NoSQL schema design with PostgreSQL and MongoDB.
+                        Building scalable web & mobile platforms using React.js, React Native,
+                        Node.js, Express.js, Flask, and FastAPI.
                       </div>
                     </div>
                     <div className="clean-item-card">
                       <div className="clean-item-top">
-                        <span className="clean-item-title">Full Stack Development</span>
-                        <span className="clean-item-badge">AREA OF INTEREST</span>
+                        <span className="clean-item-title">Database Management & Tooling</span>
+                        <span className="clean-item-badge">DATA & CLOUD</span>
                       </div>
                       <div className="clean-item-sub">
-                        Building responsive frontends in React & React Native with Node.js / Flask APIs.
+                        Schema modeling and API testing across MongoDB, PostgreSQL, SQL, Postman,
+                        Git/GitHub, Vercel, and Render.
                       </div>
                     </div>
                     <div className="clean-item-card">
                       <div className="clean-item-top">
-                        <span className="clean-item-title">Problem Solving & Communication</span>
-                        <span className="clean-item-badge">SOFT SKILLS</span>
+                        <span className="clean-item-title">IoT, Applied AI & Problem Solving</span>
+                        <span className="clean-item-badge">ENGINEERING</span>
                       </div>
                       <div className="clean-item-sub">
-                        Consistent DSA practice on LeetCode and 1st Prize national technical presenter.
+                        YOLOv8 real-time vision, ESP32 hardware systems, consistent LeetCode DSA
+                        practice, and 1st Prize national presenter.
                       </div>
                     </div>
                   </div>
@@ -2468,7 +2426,7 @@ export default function App() {
                     </div>
                     <div className="contact-chip">
                       <div className="contact-chip-label">PORTFOLIO</div>
-                      <div className="contact-chip-val">portfolio-vert-ten-25.vercel.app</div>
+                      <div className="contact-chip-val">gowsik007.vercel.app</div>
                     </div>
                   </div>
 
