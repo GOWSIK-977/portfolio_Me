@@ -12,56 +12,77 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
  */
 const BODY_LAYOUT = [
   { key: 'sun', d: 0, th: 0, r: 4.3, align: 'left', spinMul: 0.45, camDist: 3.95, arcLift: 5.0 },
-  { key: 'mercury', d: 21, th: 0.48, r: 1.55, align: 'right', spinMul: 1.1, camDist: 4.2, arcLift: 4.5 },
-  { key: 'venus', d: 34, th: -0.24, r: 1.85, align: 'right', spinMul: 0.9, camDist: 4.1, arcLift: 5.0 },
-  { key: 'mars', d: 49, th: 0.28, r: 1.85, align: 'center', spinMul: 0.95, camDist: 6.1, arcLift: 5.5 },
-  { key: 'earth', d: 65, th: -0.18, r: 2.05, align: 'left', spinMul: 1.0, camDist: 4.1, arcLift: 5.5 },
+  { key: 'mercury', d: 22, th: 0.45, r: 2.15, align: 'right', spinMul: 1.05, camDist: 3.6, arcLift: 4.5 },
+  { key: 'venus', d: 36, th: 1.12, r: 2.2, align: 'right', spinMul: 0.9, camDist: 3.6, arcLift: 5.0 },
+  { key: 'mars', d: 52, th: 1.78, r: 2.1, align: 'center', spinMul: 0.95, camDist: 5.3, arcLift: 5.5 },
+  { key: 'earth', d: 68, th: 2.44, r: 2.35, align: 'left', spinMul: 1.0, camDist: 3.65, arcLift: 5.5 },
   {
     key: 'rocket',
-    d: 82,
-    th: 0.22,
-    r: 2.15,
+    d: 86,
+    th: 3.1,
+    r: 2.95,
     align: 'right',
-    spinMul: 0.75,
-    camDist: 4.0,
+    spinMul: 0.65,
+    camDist: 3.6,
     arcLift: 6.0,
-    tiltX: -Math.PI / 2,
+    tiltX: 0.22,
+    tiltZ: -Math.PI / 2,
+    faceCamera: true,
+    spinMode: 'rollX',
   },
   {
     key: 'spaceship',
-    d: 100,
-    th: -0.16,
-    r: 2.25,
+    d: 106,
+    th: 3.76,
+    r: 2.95,
     align: 'left',
-    spinMul: 0.75,
-    camDist: 4.0,
+    spinMul: 0.65,
+    camDist: 3.7,
     arcLift: 6.0,
+    tiltX: 0.24,
+    faceCamera: true,
+    spinMode: 'sway',
+    yawOffset: 0.45,
   },
-  { key: 'jupiter', d: 120, th: 0.14, r: 3.1, align: 'right', spinMul: 0.85, camDist: 4.1, arcLift: 6.5 },
+  { key: 'jupiter', d: 128, th: 4.42, r: 3.0, align: 'right', spinMul: 0.85, camDist: 3.7, arcLift: 6.5 },
   {
     key: 'saturn',
-    d: 144,
-    th: -0.12,
-    r: 3.25,
+    d: 152,
+    th: 5.08,
+    r: 3.45,
     align: 'left',
-    spinMul: 1.25,
-    camDist: 4.2,
+    spinMul: 1.15,
+    camDist: 4.35,
     arcLift: 6.5,
-    tiltX: 0.22,
-    tiltZ: 0.16,
+    tiltX: 0.34,
+    tiltZ: 0.14,
   },
-  { key: 'uranus', d: 170, th: 0.1, r: 2.35, align: 'dual', spinMul: 0.9, camDist: 5.8, arcLift: 7.0 },
-  { key: 'neptune', d: 196, th: -0.09, r: 2.45, align: 'left', spinMul: 0.95, camDist: 4.1, arcLift: 6.5 },
+  { key: 'uranus', d: 178, th: 5.74, r: 2.35, align: 'dual', spinMul: 0.9, camDist: 5.4, arcLift: 7.0 },
+  {
+    key: 'neptune',
+    d: 204,
+    th: 6.4,
+    r: 3.2,
+    align: 'left',
+    spinMul: 0.9,
+    camDist: 4.15,
+    arcLift: 6.5,
+    centerMeshName: 'neptune',
+    ignoreScaleName: 'triton',
+  },
   {
     key: 'pluto',
-    d: 222,
-    th: 0.08,
-    r: 2.1,
+    d: 230,
+    th: 7.06,
+    r: 2.55,
     align: 'right',
-    spinMul: 0.85,
-    camDist: 4.1,
+    spinMul: 0.75,
+    camDist: 3.8,
     arcLift: 6.0,
     floatBob: true,
+    faceCamera: true,
+    spinMode: 'sway',
+    yawOffset: -0.22,
   },
 ];
 
@@ -204,7 +225,7 @@ function createAsteroidGeometry() {
   return geo;
 }
 
-function createBackdropGlow(parent, radius, colorHex, glowTexture, spriteScale = 3.1, opacity = 0.25) {
+function createBackdropGlow(parent, radius, colorHex, glowTexture, spriteScale = 2.35, opacity = 0.11) {
   const spriteMat = new THREE.SpriteMaterial({
     map: glowTexture,
     color: new THREE.Color(colorHex || '#19E2C8'),
@@ -220,31 +241,59 @@ function createBackdropGlow(parent, radius, colorHex, glowTexture, spriteScale =
   return sprite;
 }
 
-function normalizeAndAttachModel(gltf, parentGroup, targetRadius, tiltX = 0, tiltZ = 0) {
+function normalizeAndAttachModel(gltf, parentGroup, targetRadius, cfg = {}, maxAnisotropy = 8) {
+  const {
+    tiltX = 0,
+    tiltZ = 0,
+    yawOffset = 0,
+    centerMeshName = null,
+    ignoreScaleName = null,
+  } = cfg;
   const raw = gltf.scene;
   raw.updateMatrixWorld(true);
 
-  const initialBox = new THREE.Box3().setFromObject(raw);
+  let centerObj = null;
+  if (centerMeshName) {
+    raw.traverse((obj) => {
+      if (!centerObj && obj.name?.toLowerCase().includes(centerMeshName.toLowerCase())) {
+        centerObj = obj;
+      }
+    });
+  }
+  const initialBox = new THREE.Box3().setFromObject(centerObj || raw);
   const initialCenter = initialBox.getCenter(new THREE.Vector3());
   raw.position.sub(initialCenter);
 
   const pivot = new THREE.Group();
-  pivot.rotation.set(tiltX, 0, tiltZ);
+  pivot.rotation.set(tiltX, yawOffset, tiltZ);
   pivot.add(raw);
   pivot.updateMatrixWorld(true);
 
-  const rotatedBox = new THREE.Box3().setFromObject(pivot);
-  const rotatedSize = rotatedBox.getSize(new THREE.Vector3());
+  const scaleBox = new THREE.Box3();
+  if (ignoreScaleName) {
+    const tmpBox = new THREE.Box3();
+    raw.traverse((child) => {
+      if (!child.isMesh) return;
+      if (child.name?.toLowerCase().includes(ignoreScaleName.toLowerCase())) return;
+      tmpBox.setFromObject(child);
+      scaleBox.union(tmpBox);
+    });
+  }
+  if (scaleBox.isEmpty()) {
+    scaleBox.setFromObject(pivot);
+  }
+
+  const rotatedSize = scaleBox.getSize(new THREE.Vector3());
   const maxDim = Math.max(rotatedSize.x, rotatedSize.y, rotatedSize.z, 0.0001);
   const scaleFactor = (targetRadius * 2) / maxDim;
   pivot.scale.setScalar(scaleFactor);
 
   pivot.updateMatrixWorld(true);
-  const finalBox = new THREE.Box3().setFromObject(pivot);
-  const finalCenter = finalBox.getCenter(new THREE.Vector3());
+  const reCenterBox = new THREE.Box3().setFromObject(centerObj || pivot);
+  const finalCenter = reCenterBox.getCenter(new THREE.Vector3());
   pivot.position.sub(finalCenter);
 
-  // Preserve original material colors while ensuring accurate sRGB decoding
+  // Preserve original vibrant planet/craft colors and maximize texture sharpness
   raw.traverse((child) => {
     if (!child.isMesh) return;
     child.castShadow = false;
@@ -254,8 +303,16 @@ function normalizeAndAttachModel(gltf, parentGroup, targetRadius, tiltX = 0, til
       if (!m) return;
       if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
       if (m.emissiveMap) m.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+      ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap'].forEach(
+        (key) => {
+          if (m[key]) {
+            m[key].anisotropy = maxAnisotropy;
+            m[key].needsUpdate = true;
+          }
+        }
+      );
       if ('envMapIntensity' in m) {
-        m.envMapIntensity = 1.05;
+        m.envMapIntensity = (m.metalness || 0) > 0.2 ? 1.35 : 0.55;
       }
       m.needsUpdate = true;
     });
@@ -323,22 +380,23 @@ export default function SolarSystemCanvas({
     try {
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const small = window.innerWidth < 768;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.25 : 1.75));
+      const maxAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy?.() || 8);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2));
       renderer.setSize(window.innerWidth, window.innerHeight, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMapping = THREE.NeutralToneMapping;
+      renderer.toneMappingExposure = 1.08;
       renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;';
       mount.appendChild(renderer.domElement);
 
       const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1500);
 
-      // Neutral studio IBL matching <model-viewer> so every model keeps its true original colors
+      // Neutral studio IBL matching <model-viewer> so every model keeps true hues without glare
       const pmrem = new THREE.PMREMGenerator(renderer);
       const roomEnv = new RoomEnvironment();
       envRT = pmrem.fromScene(roomEnv, 0.04);
       scene.environment = envRT.texture;
-      scene.environmentIntensity = 0.95;
+      scene.environmentIntensity = 0.85;
       roomEnv.dispose();
       pmrem.dispose();
 
@@ -346,14 +404,27 @@ export default function SolarSystemCanvas({
       nebulaTexture = createNebulaCloudTexture();
       const glowSprites = [];
 
-      // Neutral balanced lighting (preserves original model hues without blowing highlights)
-      const hemiLight = new THREE.HemisphereLight('#ffffff', '#303648', 0.8);
+      // Even wrap lighting: full crater/continent/band clarity with soft natural limb depth
+      const ambientLight = new THREE.AmbientLight('#ffffff', 0.52);
+      scene.add(ambientLight);
+
+      const hemiLight = new THREE.HemisphereLight('#ffffff', '#6d82a8', 0.85);
       scene.add(hemiLight);
 
-      const keyLight = new THREE.DirectionalLight('#ffffff', 1.15);
+      const keyLight = new THREE.DirectionalLight('#fffcf5', 0.95);
       keyLight.position.set(20, 35, 30);
       scene.add(keyLight);
       scene.add(keyLight.target);
+
+      const fillLight = new THREE.DirectionalLight('#e2efff', 0.55);
+      fillLight.position.set(-16, 10, 24);
+      scene.add(fillLight);
+      scene.add(fillLight.target);
+
+      const rimLight = new THREE.DirectionalLight('#7cefe2', 0.62);
+      rimLight.position.set(-18, -14, -22);
+      scene.add(rimLight);
+      scene.add(rimLight.target);
 
       const loader = new GLTFLoader();
       const mixers = [];
@@ -562,6 +633,9 @@ export default function SolarSystemCanvas({
 
         const anchor = new THREE.Group();
         anchor.position.copy(pos);
+        if (cfg.faceCamera && cfg.d > 0) {
+          anchor.rotation.y = Math.PI / 2 - cfg.th;
+        }
         scene.add(anchor);
 
         let orbitLine = null;
@@ -575,7 +649,7 @@ export default function SolarSystemCanvas({
             new THREE.LineBasicMaterial({
               color: item.glow || '#8b5cf6',
               transparent: true,
-              opacity: 0.16,
+              opacity: 0.07,
             })
           );
           scene.add(orbitLine);
@@ -584,10 +658,10 @@ export default function SolarSystemCanvas({
         if (cfg.align === 'dual') {
           const uRadial = pos.clone().normalize();
           const uTangent = new THREE.Vector3(-uRadial.z, 0, uRadial.x);
-          const pairOffset = window.innerWidth <= 1024 ? 3.0 : 5.2;
+          const pairOffset = window.innerWidth <= 1024 ? 2.8 : 4.9;
 
           const uranusMount = new THREE.Group();
-          uranusMount.position.copy(uTangent).multiplyScalar(-pairOffset);
+          uranusMount.position.copy(uTangent).multiplyScalar(pairOffset);
           anchor.add(uranusMount);
 
           const uranusSpin = new THREE.Group();
@@ -598,8 +672,8 @@ export default function SolarSystemCanvas({
             cfg.r,
             item.glow || '#7FCDCD',
             glowTexture,
-            3.1,
-            0.26
+            2.35,
+            0.12
           );
           glowSprites.push({ sprite: uranusGlow, mount: uranusMount, radius: cfg.r });
 
@@ -623,7 +697,7 @@ export default function SolarSystemCanvas({
                 item.modelSrc,
                 (gltf) => {
                   uranusSpin.remove(placeholder);
-                  normalizeAndAttachModel(gltf, uranusSpin, cfg.r);
+                  normalizeAndAttachModel(gltf, uranusSpin, cfg.r, cfg, maxAnisotropy);
                   if (gltf.animations?.length) {
                     const mixer = new THREE.AnimationMixer(gltf.scene);
                     gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
@@ -637,18 +711,18 @@ export default function SolarSystemCanvas({
           }
 
           const moonMount = new THREE.Group();
-          moonMount.position.copy(uTangent).multiplyScalar(pairOffset);
+          moonMount.position.copy(uTangent).multiplyScalar(-pairOffset);
           anchor.add(moonMount);
 
           const moonGlow = createBackdropGlow(
             moonMount,
-            cfg.r * 0.92,
+            cfg.r * 0.94,
             moonModel?.glow || '#CBD5E1',
             glowTexture,
-            3.0,
-            0.24
+            2.35,
+            0.11
           );
-          glowSprites.push({ sprite: moonGlow, mount: moonMount, radius: cfg.r * 0.92 });
+          glowSprites.push({ sprite: moonGlow, mount: moonMount, radius: cfg.r * 0.94 });
 
           moonSpinGroup = new THREE.Group();
           moonMount.add(moonSpinGroup);
@@ -673,7 +747,7 @@ export default function SolarSystemCanvas({
                 moonModel.modelSrc,
                 (gltf) => {
                   moonSpinGroup.remove(moonPlaceholder);
-                  normalizeAndAttachModel(gltf, moonSpinGroup, cfg.r * 0.92);
+                  normalizeAndAttachModel(gltf, moonSpinGroup, cfg.r * 0.94, {}, maxAnisotropy);
                 },
                 undefined,
                 () => {}
@@ -705,8 +779,8 @@ export default function SolarSystemCanvas({
             cfg.r,
             item.glow || '#19E2C8',
             glowTexture,
-            3.0,
-            0.25
+            2.35,
+            0.11
           );
           glowSprites.push({ sprite: bodyGlow, mount: anchor, radius: cfg.r });
 
@@ -738,7 +812,7 @@ export default function SolarSystemCanvas({
                 item.modelSrc,
                 (gltf) => {
                   spinGroup.remove(placeholder);
-                  normalizeAndAttachModel(gltf, spinGroup, cfg.r, cfg.tiltX || 0, cfg.tiltZ || 0);
+                  normalizeAndAttachModel(gltf, spinGroup, cfg.r, cfg, maxAnisotropy);
                   if (gltf.animations?.length) {
                     const mixer = new THREE.AnimationMixer(gltf.scene);
                     gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
@@ -802,9 +876,9 @@ export default function SolarSystemCanvas({
         if (uranusBody?.uranusMount && uranusBody?.moonMount) {
           const uRadial = uranusBody.pos.clone().normalize();
           const uTangent = new THREE.Vector3(-uRadial.z, 0, uRadial.x);
-          const pairOffset = phone ? 2.05 : compact ? 2.65 : 5.2;
-          uranusBody.uranusMount.position.copy(uTangent).multiplyScalar(-pairOffset);
-          uranusBody.moonMount.position.copy(uTangent).multiplyScalar(pairOffset);
+          const pairOffset = phone ? 2.0 : compact ? 2.6 : 4.9;
+          uranusBody.uranusMount.position.copy(uTangent).multiplyScalar(pairOffset);
+          uranusBody.moonMount.position.copy(uTangent).multiplyScalar(-pairOffset);
         }
 
         keyframes = bodies.map((body, idx) => {
@@ -814,9 +888,9 @@ export default function SolarSystemCanvas({
           const v = new THREE.Vector3(-u.z, 0, u.x);
 
           const distScale =
-            (narrow ? (cfg.align === 'dual' ? 1.82 : 1.56) : 1.0) * cfg.camDist;
-          const tangentMul = compact ? 0.25 : cfg.align === 'center' ? 0.2 : idx === 0 ? 0.28 : 0.9;
-          const heightMul = compact ? 0.28 : cfg.align === 'center' ? 0.25 : idx === 0 ? 0.18 : 0.85;
+            (narrow ? (cfg.align === 'dual' ? 1.72 : 1.48) : 1.0) * cfg.camDist;
+          const tangentMul = compact ? 0.15 : cfg.align === 'center' ? 0.08 : cfg.faceCamera ? 0.18 : 0.72;
+          const heightMul = compact ? 0.34 : cfg.align === 'center' ? 0.42 : cfg.faceCamera ? 0.55 : 0.78;
           const camPos = pos
             .clone()
             .addScaledVector(u, r * distScale)
@@ -829,14 +903,14 @@ export default function SolarSystemCanvas({
           const look = pos.clone();
           if (compact) {
             // Frame model cleanly in upper viewport stage below mobile top HUD & above card
-            look.y -= r * (cfg.align === 'center' ? 0.22 : 0.54);
+            look.y -= r * (cfg.align === 'center' ? 0.18 : 0.52);
           } else if (cfg.align === 'left') {
-            look.addScaledVector(right, r * 1.48);
+            look.addScaledVector(right, r * 1.42);
           } else if (cfg.align === 'right') {
-            look.addScaledVector(right, -r * 1.48);
+            look.addScaledVector(right, -r * 1.42);
           } else if (cfg.align === 'center') {
-            // Aim higher above Mars so the planet drops cleanly below "Building the Universe"
-            look.y += r * 0.78;
+            // Aim slightly higher above Mars so Mars sits cleanly below "Building the Universe"
+            look.y += r * 0.62;
           } else if (cfg.align === 'dual') {
             look.y -= r * 0.08;
           }
@@ -892,7 +966,7 @@ export default function SolarSystemCanvas({
         bodies.forEach((b, idx) => {
           const isHit = hoveredHit?.userData?.index === idx;
           b.spinGroup.scale.setScalar(isHit ? 1.07 : 1);
-          if (b.orbitLine) b.orbitLine.material.opacity = isHit ? 0.65 : 0.16;
+          if (b.orbitLine) b.orbitLine.material.opacity = isHit ? 0.52 : 0.07;
         });
 
         const tipEl = tipRef.current;
@@ -1048,8 +1122,30 @@ export default function SolarSystemCanvas({
             camera.lookAt(camLook);
           }
 
-          keyLight.position.copy(camPos).add(new THREE.Vector3(12, 18, 12));
+          const lFwd = camLook.clone().sub(camPos).normalize();
+          const lRight = new THREE.Vector3().crossVectors(lFwd, new THREE.Vector3(0, 1, 0)).normalize();
+          const lUp = new THREE.Vector3().crossVectors(lRight, lFwd).normalize();
+
+          keyLight.position
+            .copy(camPos)
+            .addScaledVector(lRight, 14)
+            .addScaledVector(lUp, 15)
+            .addScaledVector(lFwd, -4);
           keyLight.target.position.copy(camLook);
+
+          fillLight.position
+            .copy(camPos)
+            .addScaledVector(lRight, -14)
+            .addScaledVector(lUp, 5)
+            .addScaledVector(lFwd, -6);
+          fillLight.target.position.copy(camLook);
+
+          rimLight.position
+            .copy(camLook)
+            .addScaledVector(lFwd, 18)
+            .addScaledVector(lRight, -10)
+            .addScaledVector(lUp, -6);
+          rimLight.target.position.copy(camLook);
         }
 
         // Update 3D Hyperspace Tunnel, Star Streaks, Particles, Nebula Clouds, and Asteroids
@@ -1130,7 +1226,14 @@ export default function SolarSystemCanvas({
 
         const spinBase = elapsed * 0.14 + scrollTop * 0.00045;
         bodies.forEach((b, idx) => {
-          b.spinGroup.rotation.y = spinBase * b.cfg.spinMul;
+          if (b.cfg.spinMode === 'rollX') {
+            b.spinGroup.rotation.x = spinBase * b.cfg.spinMul * 0.8;
+            b.spinGroup.rotation.y = Math.sin(elapsed * 0.55) * 0.16;
+          } else if (b.cfg.spinMode === 'sway') {
+            b.spinGroup.rotation.y = Math.sin(elapsed * 0.55) * 0.34;
+          } else {
+            b.spinGroup.rotation.y = spinBase * b.cfg.spinMul;
+          }
           if (b.cfg.floatBob && !still) {
             b.anchor.position.y = Math.sin(elapsed * 1.4) * 0.35;
           }

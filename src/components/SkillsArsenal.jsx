@@ -82,7 +82,6 @@ export default function SkillsArsenal({
       {/* Center Full Mars + Double-Arc Floating Space Constellations (( Mars )) */}
       <div className="constellation-stage">
         <div className="constellation-center">
-          <div className="constellation-mars-aura" aria-hidden="true" />
           <div ref={modelBoxRef} className="constellation-mars-box model-box">
             {modelSrc && !hideInlineModel && (
               <model-viewer

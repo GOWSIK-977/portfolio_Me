@@ -29,8 +29,8 @@ export default function Sun({ quality = 'auto', intensity = 1, className, style 
       const w = el.clientWidth || 1, h = el.clientHeight || 1;
       renderer.setSize(w, h);
       camera.aspect = w / h;
-      // keep sun + corona framed prominently in portrait and landscape
-      camera.position.z = 4.4 / Math.min(1, camera.aspect);
+      // keep sun + corona framed prominently with full flare clearance in portrait and landscape
+      camera.position.z = 4.95 / Math.min(1, camera.aspect);
       camera.updateProjectionMatrix();
     };
     const ro = new ResizeObserver(resize);

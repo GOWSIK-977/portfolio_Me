@@ -355,12 +355,13 @@ export default function App() {
       min-height: 92vh;
       display: flex;
       align-items: center;
-      gap: 2.6rem;
+      gap: 2.2rem;
       padding: 2rem 0;
     }
     .section-col {
-      flex: 1;
+      flex: 0.94;
       min-width: 0;
+      max-width: 570px;
     }
 
     /* Typography */
@@ -537,30 +538,17 @@ export default function App() {
     /* 3D Model Container */
     .model-stage {
       position: relative;
-      flex: 1;
+      flex: 1.08;
       min-width: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 410px;
+      min-height: 430px;
       pointer-events: none;
-    }
-    .model-stage::before {
-      content: '';
-      position: absolute;
-      width: 310px;
-      height: 310px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(25, 226, 200, 0.08) 0%, rgba(91, 142, 230, 0.04) 45%, transparent 72%);
-      filter: blur(22px);
-      pointer-events: none;
-    }
-    .sun-hero-stage::before {
-      display: none;
     }
     .model-box {
       width: 100%;
-      height: 420px;
+      height: 430px;
       background: transparent;
       pointer-events: none;
     }
@@ -569,9 +557,6 @@ export default function App() {
     }
     .sun-hero-box {
       height: 540px;
-    }
-    .neptune-model-viewer {
-      transform: scale(1.36);
     }
 
     /* Double-Arc Orbital Skills Constellation */
@@ -609,15 +594,6 @@ export default function App() {
       align-items: center;
       justify-content: center;
       z-index: 2;
-    }
-    .constellation-mars-aura {
-      position: absolute;
-      width: 390px;
-      height: 390px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(212, 97, 74, 0.24) 0%, rgba(25, 226, 200, 0.1) 50%, transparent 72%);
-      filter: blur(22px);
-      pointer-events: none;
     }
     .constellation-mars-box {
       width: 410px;
@@ -986,21 +962,12 @@ export default function App() {
       justify-content: center;
       animation: zeroGFloat 6s ease-in-out infinite;
     }
-    .astronaut-aura {
-      position: absolute;
-      width: 290px;
-      height: 290px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(189, 168, 202, 0.24), rgba(25, 226, 200, 0.08) 55%, transparent 72%);
-      filter: blur(12px);
-      pointer-events: none;
-    }
     .astronaut-ring {
       position: absolute;
       width: 340px;
       height: 340px;
       border-radius: 50%;
-      border: 1px dashed rgba(189, 168, 202, 0.3);
+      border: 1px dashed rgba(189, 168, 202, 0.22);
       pointer-events: none;
       animation: orbitSpin 30s linear infinite;
     }
@@ -1646,20 +1613,18 @@ export default function App() {
         min-height: auto;
         padding: 0.75rem 0;
       }
+      .section-col {
+        max-width: 100%;
+      }
       .model-stage {
         order: -1;
-        min-height: 265px;
+        min-height: 280px;
         width: 100%;
       }
-      .model-stage::before {
-        width: 220px;
-        height: 220px;
-      }
-      .model-box { height: 265px; }
+      .model-box { height: 280px; }
       .sun-hero-stage { min-height: 320px; }
       .sun-hero-box { height: 320px; }
-      .astronaut-float-shell { height: 265px; }
-      .astronaut-aura { width: 210px; height: 210px; }
+      .astronaut-float-shell { height: 280px; }
       .astronaut-ring { width: 250px; height: 250px; }
       .cosmos-pedestal-grid {
         grid-template-columns: 1fr 1fr;
@@ -1678,12 +1643,8 @@ export default function App() {
       }
       .constellation-center,
       .constellation-mars-box {
-        width: 250px;
-        height: 250px;
-      }
-      .constellation-mars-aura {
-        width: 230px;
-        height: 230px;
+        width: 260px;
+        height: 260px;
       }
       .constellation-arcs-layer {
         position: static;
@@ -1756,15 +1717,14 @@ export default function App() {
         font-size: 0.88rem;
         line-height: 1.62;
       }
-      .model-stage { min-height: 235px; }
-      .model-box { height: 235px; }
+      .model-stage { min-height: 255px; }
+      .model-box { height: 255px; }
       .sun-hero-stage { min-height: 280px; }
       .sun-hero-box { height: 280px; }
       .constellation-center,
-      .constellation-mars-box,
-      .constellation-mars-aura {
-        width: 220px;
-        height: 220px;
+      .constellation-mars-box {
+        width: 230px;
+        height: 230px;
       }
       @keyframes skillSpaceFloat {
         0%, 100% { transform: translate3d(0, 0, 0); }
@@ -1781,8 +1741,7 @@ export default function App() {
       .milestone-planet-box { height: 155px; }
       .holo-trophy-card { min-height: 175px; padding: 0.2rem; }
       .holo-desc { font-size: 0.9rem; }
-      .astronaut-float-shell { height: 235px; }
-      .astronaut-aura { width: 185px; height: 185px; }
+      .astronaut-float-shell { height: 255px; }
       .astronaut-ring { width: 220px; height: 220px; }
       .about-stats-row,
       .contact-info-chips,
@@ -2506,7 +2465,6 @@ export default function App() {
               {/* Floating Zero-Gravity Astronaut */}
               <div className="model-stage">
                 <div className="astronaut-float-shell" style={{ pointerEvents: 'none' }}>
-                  <div className="astronaut-aura" aria-hidden="true" />
                   <div className="astronaut-ring" aria-hidden="true" />
                   <div className="model-box" aria-hidden="true" />
                 </div>
