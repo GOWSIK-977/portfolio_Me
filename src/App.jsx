@@ -5,7 +5,7 @@ import SolarSystemCanvas from './components/SolarSystemCanvas';
 import LiveLeetCode from './components/LiveLeetCode';
 import SkillsArsenal from './components/SkillsArsenal';
 import ResumeModal from './components/ResumeModal';
-import HeroSun from '../sun/Sun.jsx';
+import HeroSun from './sun/Sun.jsx';
 import { preloadAllModels } from './utils/modelPreloader';
 
 class CanvasErrorBoundary extends Component {

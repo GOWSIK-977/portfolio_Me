@@ -26,3 +26,4 @@ dist-ssr
 # Large source asset archives (not needed for deployment)
 palnet model/
 Mars_3D_Model.zip
+.venv/
