@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createSaturn } from '../utils/createSaturn';
 import { createNeptune } from '../utils/createNeptune';
+import { createUranus } from '../utils/createUranus';
 
 /**
  * Spatial layout for each of the 12 portfolio sections along the Solar System.
@@ -60,7 +61,17 @@ const BODY_LAYOUT = [
     faceCamera: true,
     spinMode: 'shader',
   },
-  { key: 'uranus', d: 178, th: 5.74, r: 2.35, align: 'dual', spinMul: 0.9, camDist: 5.65, arcLift: 7.0 },
+  {
+    key: 'uranus',
+    d: 178,
+    th: 5.74,
+    r: 2.35,
+    align: 'dual',
+    spinMul: 0.9,
+    camDist: 5.65,
+    arcLift: 7.0,
+    spinMode: 'shader',
+  },
   {
     key: 'neptune',
     d: 204,
@@ -437,6 +448,7 @@ export default function SolarSystemCanvas({
       let moonSpinGroup = null;
       let saturnProcedural = null;
       let neptuneProcedural = null;
+      let uranusProcedural = null;
       const pendingModelLoads = [];
       let modelsStarted = false;
 
@@ -672,6 +684,7 @@ export default function SolarSystemCanvas({
           anchor.add(uranusMount);
 
           const uranusSpin = new THREE.Group();
+          uranusSpin.rotation.y = Math.PI / 2 - cfg.th;
           uranusMount.add(uranusSpin);
 
           const uranusGlow = createBackdropGlow(
@@ -684,11 +697,8 @@ export default function SolarSystemCanvas({
           );
           glowSprites.push({ sprite: uranusGlow, mount: uranusMount, radius: cfg.r });
 
-          const placeholder = new THREE.Mesh(
-            new THREE.SphereGeometry(cfg.r * 0.55, 20, 16),
-            new THREE.MeshBasicMaterial({ color: item.glow || '#7FCDCD', transparent: true, opacity: 0.35 })
-          );
-          uranusSpin.add(placeholder);
+          uranusProcedural = createUranus({ targetRadius: cfg.r * 1.45 });
+          uranusSpin.add(uranusProcedural.group);
 
           const hitMesh = new THREE.Mesh(
             new THREE.SphereGeometry(cfg.r * 1.15, 12, 12),
@@ -697,25 +707,6 @@ export default function SolarSystemCanvas({
           hitMesh.userData = { index: idx, name: item.name || 'Uranus', desc: item.sub || 'Milestones' };
           uranusMount.add(hitMesh);
           hitMeshes.push(hitMesh);
-
-          if (item.modelSrc) {
-            pendingModelLoads.push(() => {
-              loader.load(
-                item.modelSrc,
-                (gltf) => {
-                  uranusSpin.remove(placeholder);
-                  normalizeAndAttachModel(gltf, uranusSpin, cfg.r, cfg, maxAnisotropy);
-                  if (gltf.animations?.length) {
-                    const mixer = new THREE.AnimationMixer(gltf.scene);
-                    gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
-                    mixers.push(mixer);
-                  }
-                },
-                undefined,
-                () => {}
-              );
-            });
-          }
 
           const moonMount = new THREE.Group();
           moonMount.position.copy(uTangent).multiplyScalar(-moonOffset);
@@ -1324,6 +1315,9 @@ export default function SolarSystemCanvas({
         if (neptuneProcedural) {
           neptuneProcedural.update(still ? 0 : elapsed + scrollTop * 0.002, camera);
         }
+        if (uranusProcedural) {
+          uranusProcedural.update(still ? 0 : elapsed + scrollTop * 0.002, camera);
+        }
 
         glowSprites.forEach(({ sprite, mount: parentMount, radius }) => {
           parentMount.getWorldPosition(tmpWorld);
@@ -1374,6 +1368,7 @@ export default function SolarSystemCanvas({
 
         saturnProcedural?.dispose();
         neptuneProcedural?.dispose();
+        uranusProcedural?.dispose();
         scene.traverse((obj) => {
           if (obj.geometry) obj.geometry.dispose();
           if (obj.material) {
