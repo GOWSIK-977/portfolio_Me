@@ -320,7 +320,7 @@ export const PLANETS = [
     speed: 0.006,
     glow: '#5B8EE6',
     css: 'radial-gradient(circle at 38% 38%, #8CB4F8, #5B8EE6 55%, #2C4FAA)',
-    modelSrc: '/models/neptune/neptune1.glb',
+    modelSrc: null,
     modelScale: 1.05,
     cameraOrbit: '0deg 78deg 1.3m',
     fieldOfView: '45deg',

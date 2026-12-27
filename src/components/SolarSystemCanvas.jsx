@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createSaturn } from '../utils/createSaturn';
+import { createNeptune } from '../utils/createNeptune';
 
 /**
  * Spatial layout for each of the 12 portfolio sections along the Solar System.
@@ -64,13 +65,14 @@ const BODY_LAYOUT = [
     key: 'neptune',
     d: 204,
     th: 6.4,
-    r: 3.2,
+    r: 4.4,
     align: 'left',
-    spinMul: 0.9,
-    camDist: 4.15,
+    spinMul: 1.0,
+    camDist: 3.1,
+    lookOffsetMul: 0.94,
     arcLift: 6.5,
-    centerMeshName: 'neptune',
-    ignoreScaleName: 'triton',
+    faceCamera: true,
+    spinMode: 'shader',
   },
   {
     key: 'pluto',
@@ -434,6 +436,7 @@ export default function SolarSystemCanvas({
       const hitMeshes = [];
       let moonSpinGroup = null;
       let saturnProcedural = null;
+      let neptuneProcedural = null;
       const pendingModelLoads = [];
       let modelsStarted = false;
 
@@ -797,6 +800,36 @@ export default function SolarSystemCanvas({
           hitMesh.userData = {
             index: idx,
             name: item.name || 'Saturn',
+            desc: item.sub || '',
+          };
+          anchor.add(hitMesh);
+          hitMeshes.push(hitMesh);
+
+          bodies.push({ cfg, pos, anchor, spinGroup, orbitLine, baseY: 0 });
+        } else if (cfg.key === 'neptune') {
+          const spinGroup = new THREE.Group();
+          anchor.add(spinGroup);
+
+          const bodyGlow = createBackdropGlow(
+            anchor,
+            cfg.r,
+            item.glow || '#5B8EE6',
+            glowTexture,
+            2.35,
+            0.1
+          );
+          glowSprites.push({ sprite: bodyGlow, mount: anchor, radius: cfg.r });
+
+          neptuneProcedural = createNeptune({ targetRadius: cfg.r });
+          spinGroup.add(neptuneProcedural.group);
+
+          const hitMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(cfg.r * 1.08, 12, 12),
+            new THREE.MeshBasicMaterial({ visible: false })
+          );
+          hitMesh.userData = {
+            index: idx,
+            name: item.name || 'Neptune',
             desc: item.sub || '',
           };
           anchor.add(hitMesh);
@@ -1277,6 +1310,9 @@ export default function SolarSystemCanvas({
         if (saturnProcedural) {
           saturnProcedural.update(still ? 0 : elapsed + scrollTop * 0.002, camera);
         }
+        if (neptuneProcedural) {
+          neptuneProcedural.update(still ? 0 : elapsed + scrollTop * 0.002, camera);
+        }
 
         glowSprites.forEach(({ sprite, mount: parentMount, radius }) => {
           parentMount.getWorldPosition(tmpWorld);
@@ -1326,6 +1362,7 @@ export default function SolarSystemCanvas({
         document.body.style.cursor = '';
 
         saturnProcedural?.dispose();
+        neptuneProcedural?.dispose();
         scene.traverse((obj) => {
           if (obj.geometry) obj.geometry.dispose();
           if (obj.material) {
