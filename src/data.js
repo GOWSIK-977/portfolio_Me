@@ -231,7 +231,7 @@ export const PLANETS = [
     hasRing: true,
     glow: '#D4C090',
     css: 'radial-gradient(circle at 38% 38%, #EED8A8, #D4C090 50%, #AA9868)',
-    modelSrc: '/models/saturn/Saturn.glb',
+    modelSrc: null,
     modelScale: 1.15,
     cameraOrbit: '0deg 75deg 2.5m',
     fieldOfView: '38deg',

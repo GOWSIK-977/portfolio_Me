@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createSaturn } from '../utils/createSaturn';
 
 /**
  * Spatial layout for each of the 12 portfolio sections along the Solar System.
@@ -49,13 +50,14 @@ const BODY_LAYOUT = [
     key: 'saturn',
     d: 152,
     th: 5.08,
-    r: 3.45,
+    r: 4.65,
     align: 'left',
-    spinMul: 1.15,
-    camDist: 4.35,
+    spinMul: 1.0,
+    camDist: 3.0,
+    lookOffsetMul: 0.92,
     arcLift: 6.5,
-    tiltX: 0.34,
-    tiltZ: 0.14,
+    faceCamera: true,
+    spinMode: 'shader',
   },
   { key: 'uranus', d: 178, th: 5.74, r: 2.35, align: 'dual', spinMul: 0.9, camDist: 5.4, arcLift: 7.0 },
   {
@@ -431,6 +433,7 @@ export default function SolarSystemCanvas({
       const bodies = [];
       const hitMeshes = [];
       let moonSpinGroup = null;
+      let saturnProcedural = null;
       const pendingModelLoads = [];
       let modelsStarted = false;
 
@@ -770,6 +773,36 @@ export default function SolarSystemCanvas({
           const spinGroup = new THREE.Group();
           anchor.add(spinGroup);
           bodies.push({ cfg, pos, anchor, spinGroup, orbitLine, baseY: 0 });
+        } else if (cfg.key === 'saturn') {
+          const spinGroup = new THREE.Group();
+          anchor.add(spinGroup);
+
+          const bodyGlow = createBackdropGlow(
+            anchor,
+            cfg.r,
+            item.glow || '#D4C090',
+            glowTexture,
+            2.35,
+            0.1
+          );
+          glowSprites.push({ sprite: bodyGlow, mount: anchor, radius: cfg.r });
+
+          saturnProcedural = createSaturn({ targetRadius: cfg.r });
+          spinGroup.add(saturnProcedural.group);
+
+          const hitMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(cfg.r * 1.1, 12, 12),
+            new THREE.MeshBasicMaterial({ visible: false })
+          );
+          hitMesh.userData = {
+            index: idx,
+            name: item.name || 'Saturn',
+            desc: item.sub || '',
+          };
+          anchor.add(hitMesh);
+          hitMeshes.push(hitMesh);
+
+          bodies.push({ cfg, pos, anchor, spinGroup, orbitLine, baseY: 0 });
         } else {
           const spinGroup = new THREE.Group();
           anchor.add(spinGroup);
@@ -905,9 +938,9 @@ export default function SolarSystemCanvas({
             // Frame model cleanly in upper viewport stage below mobile top HUD & above card
             look.y -= r * (cfg.align === 'center' ? 0.18 : 0.52);
           } else if (cfg.align === 'left') {
-            look.addScaledVector(right, r * 1.42);
+            look.addScaledVector(right, r * (cfg.lookOffsetMul ?? 1.42));
           } else if (cfg.align === 'right') {
-            look.addScaledVector(right, -r * 1.42);
+            look.addScaledVector(right, -r * (cfg.lookOffsetMul ?? 1.42));
           } else if (cfg.align === 'center') {
             // Aim slightly higher above Mars so Mars sits cleanly below "Building the Universe"
             look.y += r * 0.62;
@@ -1231,7 +1264,7 @@ export default function SolarSystemCanvas({
             b.spinGroup.rotation.y = Math.sin(elapsed * 0.55) * 0.16;
           } else if (b.cfg.spinMode === 'sway') {
             b.spinGroup.rotation.y = Math.sin(elapsed * 0.55) * 0.34;
-          } else {
+          } else if (b.cfg.spinMode !== 'shader') {
             b.spinGroup.rotation.y = spinBase * b.cfg.spinMul;
           }
           if (b.cfg.floatBob && !still) {
@@ -1241,6 +1274,9 @@ export default function SolarSystemCanvas({
           const bodyScale = idx === 0 ? 0.55 + 0.45 * travelEase : emergeScale;
           b.anchor.scale.setScalar(bodyScale);
         });
+        if (saturnProcedural) {
+          saturnProcedural.update(still ? 0 : elapsed + scrollTop * 0.002, camera);
+        }
 
         glowSprites.forEach(({ sprite, mount: parentMount, radius }) => {
           parentMount.getWorldPosition(tmpWorld);
@@ -1289,6 +1325,7 @@ export default function SolarSystemCanvas({
         window.removeEventListener('click', handleClick);
         document.body.style.cursor = '';
 
+        saturnProcedural?.dispose();
         scene.traverse((obj) => {
           if (obj.geometry) obj.geometry.dispose();
           if (obj.material) {
