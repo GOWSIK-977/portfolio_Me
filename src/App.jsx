@@ -22,17 +22,17 @@ class CanvasErrorBoundary extends Component {
   }
 }
 
-// Planet positions remain fixed; content order follows user layout:
-// 0: Sun (About), 1: Mercury (Cosmos), 2: Venus (Education), 3: Mars (Skills),
-// 4: Earth (Project 01), 5: Rocket (Project 02), 6: Spaceship CL-505 (Project 03),
-// 7: Jupiter (LeetCode), 8: Saturn (Training), 9: Uranus (Milestones),
+// Planet positions follow Solar System order:
+// 0: Sun (About), 1: Mercury (Cosmos), 2: Venus (Education), 3: Earth (Skills),
+// 4: Mars (Project 01), 5: Rocket (Project 02), 6: Spaceship CL-505 (Project 03),
+// 7: Jupiter (Telemetry), 8: Saturn (Credentials), 9: Uranus (Milestones),
 // 10: Neptune (Focus), 11: Pluto Astronaut (Contact Us)
 const ORDERED_MODELS = [
   { key: 'sun', navLabel: 'About', data: SUN_PROFILE },
   { key: 'mercury', navLabel: 'Cosmos', data: PLANETS[0] },
   { key: 'venus', navLabel: 'Education', data: PLANETS[1] },
-  { key: 'mars', navLabel: 'Skills', data: PLANETS[3] },
-  { key: 'earth', navLabel: 'Project 01', data: PLANETS[2] },
+  { key: 'earth', navLabel: 'Skills', data: PLANETS[2] },
+  { key: 'mars', navLabel: 'Project 01', data: PLANETS[3] },
   { key: 'rocket', navLabel: 'Project 02', data: PROJECT_MODELS[0] },
   { key: 'spaceship', navLabel: 'Project 03', data: PROJECT_MODELS[1] },
   { key: 'jupiter', navLabel: 'Telemetry', data: PLANETS[4] },
@@ -45,8 +45,8 @@ const ORDERED_MODELS = [
 const PROJECT_SHOWCASES = [
   {
     itemIndex: 4,
-    alt: 'Earth',
-    vesselLabel: 'EARTH',
+    alt: 'Mars',
+    vesselLabel: 'MARS',
     fieldOfView: '30deg',
     cameraOrbit: '0deg 85deg 4.3m',
     exposure: '1.3',
@@ -2065,7 +2065,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* 03: SKILLS — MARS (Orbital Double Arc) */}
+            {/* 03: SKILLS — EARTH (Orbital Double Arc) */}
             <section
               ref={(el) => {
                 rowRefs.current[3] = el;
@@ -2074,13 +2074,13 @@ export default function App() {
             >
               <SkillsArsenal
                 eyebrow="03 — SKILLS"
-                planetName="Mars"
+                planetName="Earth"
                 modelSrc={allItems[3].modelSrc}
                 hideInlineModel
               />
             </section>
 
-            {/* 04: PROJECTS (COSMIC BUILDS) — EARTH, ROCKET & SPACESHIP CL-505 */}
+            {/* 04: PROJECTS (COSMIC BUILDS) — MARS, ROCKET & SPACESHIP CL-505 */}
             {PROJECT_SHOWCASES.map((showcase, projIdx) => {
               const proj = projects[projIdx];
               if (!proj) return null;

@@ -16,8 +16,8 @@ const BODY_LAYOUT = [
   { key: 'sun', d: 0, th: 0, r: 4.3, align: 'left', spinMul: 0.45, camDist: 3.95, arcLift: 5.0 },
   { key: 'mercury', d: 22, th: 0.45, r: 2.15, align: 'right', spinMul: 1.05, camDist: 3.6, arcLift: 4.5 },
   { key: 'venus', d: 36, th: 1.12, r: 2.2, align: 'right', spinMul: 0.9, camDist: 3.6, arcLift: 5.0 },
-  { key: 'mars', d: 52, th: 1.78, r: 2.1, align: 'center', spinMul: 0.95, camDist: 5.3, arcLift: 5.5 },
-  { key: 'earth', d: 68, th: 2.44, r: 2.35, align: 'left', spinMul: 1.0, camDist: 3.65, arcLift: 5.5 },
+  { key: 'earth', d: 52, th: 1.78, r: 2.1, align: 'center', spinMul: 0.95, camDist: 5.3, arcLift: 5.5 },
+  { key: 'mars', d: 68, th: 2.44, r: 2.35, align: 'left', spinMul: 1.0, camDist: 3.65, arcLift: 5.5 },
   {
     key: 'rocket',
     d: 86,
@@ -60,7 +60,7 @@ const BODY_LAYOUT = [
     faceCamera: true,
     spinMode: 'shader',
   },
-  { key: 'uranus', d: 178, th: 5.74, r: 2.35, align: 'dual', spinMul: 0.9, camDist: 5.4, arcLift: 7.0 },
+  { key: 'uranus', d: 178, th: 5.74, r: 2.35, align: 'dual', spinMul: 0.9, camDist: 5.65, arcLift: 7.0 },
   {
     key: 'neptune',
     d: 204,
@@ -664,10 +664,11 @@ export default function SolarSystemCanvas({
         if (cfg.align === 'dual') {
           const uRadial = pos.clone().normalize();
           const uTangent = new THREE.Vector3(-uRadial.z, 0, uRadial.x);
-          const pairOffset = window.innerWidth <= 1024 ? 2.8 : 4.9;
+          const uranusOffset = window.innerWidth <= 1024 ? 3.1 : 6.45;
+          const moonOffset = window.innerWidth <= 1024 ? 2.9 : 5.75;
 
           const uranusMount = new THREE.Group();
-          uranusMount.position.copy(uTangent).multiplyScalar(pairOffset);
+          uranusMount.position.copy(uTangent).multiplyScalar(uranusOffset);
           anchor.add(uranusMount);
 
           const uranusSpin = new THREE.Group();
@@ -717,7 +718,7 @@ export default function SolarSystemCanvas({
           }
 
           const moonMount = new THREE.Group();
-          moonMount.position.copy(uTangent).multiplyScalar(-pairOffset);
+          moonMount.position.copy(uTangent).multiplyScalar(-moonOffset);
           anchor.add(moonMount);
 
           const moonGlow = createBackdropGlow(
@@ -942,9 +943,10 @@ export default function SolarSystemCanvas({
         if (uranusBody?.uranusMount && uranusBody?.moonMount) {
           const uRadial = uranusBody.pos.clone().normalize();
           const uTangent = new THREE.Vector3(-uRadial.z, 0, uRadial.x);
-          const pairOffset = phone ? 2.0 : compact ? 2.6 : 4.9;
-          uranusBody.uranusMount.position.copy(uTangent).multiplyScalar(pairOffset);
-          uranusBody.moonMount.position.copy(uTangent).multiplyScalar(-pairOffset);
+          const uranusOffset = phone ? 2.25 : compact ? 3.1 : 6.45;
+          const moonOffset = phone ? 2.15 : compact ? 2.9 : 5.75;
+          uranusBody.uranusMount.position.copy(uTangent).multiplyScalar(uranusOffset);
+          uranusBody.moonMount.position.copy(uTangent).multiplyScalar(-moonOffset);
         }
 
         keyframes = bodies.map((body, idx) => {
@@ -955,7 +957,16 @@ export default function SolarSystemCanvas({
 
           const distScale =
             (narrow ? (cfg.align === 'dual' ? 1.72 : 1.48) : 1.0) * cfg.camDist;
-          const tangentMul = compact ? 0.15 : cfg.align === 'center' ? 0.08 : cfg.faceCamera ? 0.18 : 0.72;
+          const tangentMul =
+            compact
+              ? 0.15
+              : cfg.align === 'dual'
+                ? 0
+                : cfg.align === 'center'
+                  ? 0.08
+                  : cfg.faceCamera
+                    ? 0.18
+                    : 0.72;
           const heightMul = compact ? 0.34 : cfg.align === 'center' ? 0.42 : cfg.faceCamera ? 0.55 : 0.78;
           const camPos = pos
             .clone()
