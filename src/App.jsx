@@ -107,11 +107,21 @@ export default function App() {
     if (hasEnteredRef.current) return;
     hasEnteredRef.current = true;
     setIsLoading(false);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setEntryPhase('ready');
+      return;
+    }
     setEntryPhase('entering');
     clearTimeout(entryTimerRef.current);
     entryTimerRef.current = setTimeout(() => {
       setEntryPhase('ready');
-    }, 3350);
+    }, 5150);
+  }, []);
+
+  const skipWorldEntry = useCallback(() => {
+    clearTimeout(entryTimerRef.current);
+    setEntryPhase('ready');
   }, []);
 
   // Preload all 3D models silently behind the minimal animated name + single-line loader
@@ -133,7 +143,7 @@ export default function App() {
 
       setTimeout(() => {
         if (!cancelled) triggerWorldEntry();
-      }, 350);
+      }, 250);
     })();
 
     return () => {
@@ -1331,16 +1341,16 @@ export default function App() {
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.6s ease;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
       padding: 1.5rem;
       overflow: hidden;
     }
     .loading-overlay.exiting .loading-stage {
-      animation: loaderStageWarp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: loaderStageWarp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes loaderStageWarp {
       0% { opacity: 1; transform: scale(1); }
-      100% { opacity: 0; transform: scale(1.22); }
+      100% { opacity: 0; transform: scale(1.2); }
     }
     .warp-optical-blur {
       position: fixed;
@@ -1348,26 +1358,72 @@ export default function App() {
       z-index: 38;
       pointer-events: none;
       background:
-        radial-gradient(circle at 50% 50%, transparent 40%, rgba(16, 185, 198, 0.1) 75%, rgba(88, 28, 135, 0.22) 100%);
+        radial-gradient(circle at 50% 50%, transparent 40%, rgba(255, 115, 29, 0.14) 75%, rgba(185, 28, 28, 0.24) 100%);
       backdrop-filter: blur(2.5px);
       -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 36%, #000 84%);
       mask-image: radial-gradient(circle at 50% 50%, transparent 36%, #000 84%);
-      animation: opticalWarpEnvelope 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: opticalWarpEnvelope 5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes opticalWarpEnvelope {
       0% { opacity: 0; transform: scale(0.95); }
-      25% { opacity: 0.95; transform: scale(1.04); }
-      68% { opacity: 0.85; transform: scale(1.02); }
+      44% { opacity: 0.22; transform: scale(0.98); }
+      52% { opacity: 0.98; transform: scale(1.06); }
+      82% { opacity: 0.6; transform: scale(1.03); }
       100% { opacity: 0; transform: scale(1.12); }
     }
+    .incursion-burst-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 39;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 50%,
+          rgba(255, 250, 224, 0.94) 0%,
+          rgba(255, 138, 28, 0.62) 24%,
+          rgba(220, 38, 38, 0.34) 50%,
+          transparent 82%);
+      mix-blend-mode: screen;
+      animation: incursionFlashBurst 5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes incursionFlashBurst {
+      0%, 45% { opacity: 0; transform: scale(0.3); }
+      49% { opacity: 0.96; transform: scale(1.1); }
+      58% { opacity: 0.62; transform: scale(1.5); }
+      78% { opacity: 0.16; transform: scale(1.9); }
+      100% { opacity: 0; transform: scale(2.15); }
+    }
+    .skip-intro-btn {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 42;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(25, 226, 200, 0.48);
+      background: rgba(5, 15, 32, 0.72);
+      color: #E8F1F8;
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+      animation: hudFloatReveal 0.6s ease 0.4s both;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .skip-intro-btn:hover {
+      background: rgba(25, 226, 200, 0.22);
+      border-color: #19E2C8;
+    }
     .app-container.entering .top-hud {
-      animation: hudFloatReveal 0.95s cubic-bezier(0.22, 1, 0.36, 1) 2.25s both;
+      animation: hudFloatReveal 0.95s cubic-bezier(0.22, 1, 0.36, 1) 3.95s both;
     }
     .app-container.entering .hero-entry-col {
-      animation: heroCardReveal 1.05s cubic-bezier(0.22, 1, 0.36, 1) 2.35s both;
+      animation: heroCardReveal 1.05s cubic-bezier(0.22, 1, 0.36, 1) 4.05s both;
     }
     .app-container.entering .hero-sun-reveal {
-      animation: heroSunReveal 1.1s cubic-bezier(0.22, 1, 0.36, 1) 2.1s both;
+      animation: heroSunReveal 1.15s cubic-bezier(0.22, 1, 0.36, 1) 3.7s both;
     }
     @keyframes heroSunReveal {
       from { opacity: 0; transform: scale(0.72); }
@@ -1384,12 +1440,15 @@ export default function App() {
     @media (prefers-reduced-motion: reduce) {
       .loading-overlay.exiting .loading-stage,
       .warp-optical-blur,
+      .incursion-burst-flash,
+      .skip-intro-btn,
       .app-container.entering .top-hud,
       .app-container.entering .hero-entry-col,
       .app-container.entering .hero-sun-reveal {
         animation: none !important;
       }
-      .warp-optical-blur { display: none !important; }
+      .warp-optical-blur,
+      .incursion-burst-flash { display: none !important; }
     }
     .loading-overlay::before {
       content: '';
@@ -1853,7 +1912,13 @@ export default function App() {
         <SpaceBackground />
 
         {entryPhase === 'entering' && (
-          <div className="warp-optical-blur" aria-hidden="true" />
+          <>
+            <div className="warp-optical-blur" aria-hidden="true" />
+            <div className="incursion-burst-flash" aria-hidden="true" />
+            <button type="button" className="skip-intro-btn" onClick={skipWorldEntry}>
+              Skip Incursion →
+            </button>
+          </>
         )}
 
         <CanvasErrorBoundary>
@@ -1863,6 +1928,7 @@ export default function App() {
             scrollContainerRef={scrollContainerRef}
             rowRefs={rowRefs}
             hasEntered={!isLoading}
+            entryPhase={entryPhase}
             onSelectSection={scrollToSection}
             onActiveSectionChange={setActiveIndex}
           />

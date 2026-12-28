@@ -101,62 +101,97 @@ const BODY_LAYOUT = [
   },
 ];
 
-const HYPERSPACE_VERT = /* glsl */ `
-  varying vec2 vUv;
-  varying float vDepth;
+const FIRE_BURST_VERT = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vPos;
   void main() {
-    vUv = uv;
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    vDepth = -mv.z;
-    gl_Position = projectionMatrix * mv;
+    vPos = position;
+    vNormal = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
-const HYPERSPACE_FRAG = /* glsl */ `
+const FIRE_BURST_FRAG = /* glsl */ `
   precision highp float;
   uniform float uTime;
-  uniform float uIntensity;
-  varying vec2 vUv;
-  varying float vDepth;
+  uniform float uAlpha;
+  uniform float uHeat;
+  varying vec3 vPos;
+  varying vec3 vNormal;
 
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  float hash(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
   }
-  float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
+  float noise(vec3 x) {
+    vec3 i = floor(x), f = fract(x);
     f = f * f * (3.0 - 2.0 * f);
     return mix(
-      mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-      f.y
+      mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x),
+          mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+          mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z
     );
+  }
+  float fbm(vec3 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.1; a *= 0.5; }
+    return v;
   }
 
   void main() {
-    float angle = vUv.x * 6.2831853;
-    float along = vUv.y;
+    vec3 p = normalize(vPos);
+    float f1 = fbm(p * 4.2 + vec3(0.0, -uTime * 2.6, uTime * 1.4));
+    float f2 = fbm(p * 9.5 + vec3(uTime * 1.8, -uTime * 3.8, 0.0));
+    float flame = clamp(f1 * 0.68 + f2 * 0.42, 0.0, 1.0);
+    float fres = pow(max(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0)), 0.0), 1.15);
 
-    // Seamless circular UV coords so there is no cylinder seam
-    vec2 flowA = vec2(cos(angle) * 3.2, sin(angle) * 3.2) + vec2(0.0, along * 14.0 - uTime * 5.2);
-    vec2 flowB = vec2(cos(angle * 2.0 + 1.1) * 5.0, sin(angle * 2.0 + 1.1) * 5.0) + vec2(uTime * 0.4, along * 24.0 - uTime * 8.4);
+    vec3 deepRed = vec3(0.68, 0.08, 0.02);
+    vec3 fireOrange = vec3(1.0, 0.38, 0.04);
+    vec3 blazeGold = vec3(1.0, 0.82, 0.24);
+    vec3 whiteCore = vec3(1.0, 0.98, 0.88);
 
-    float s1 = pow(noise(vec2(angle * 6.0, along * 6.0 - uTime * 4.5)), 2.2);
-    float s2 = pow(noise(flowA * 1.4), 2.4);
-    float s3 = pow(noise(flowB * 1.6), 3.0);
+    vec3 col = mix(deepRed, fireOrange, smoothstep(0.18, 0.52, flame));
+    col = mix(col, blazeGold, smoothstep(0.48, 0.78, flame));
+    col = mix(col, whiteCore, fres * uHeat * 0.9);
 
-    // Longitudinal tunnel envelope: soft fade near lens and deep vanishing point
-    float env = smoothstep(0.02, 0.25, along) * smoothstep(1.0, 0.55, along);
-
-    vec3 cyanWarp = vec3(0.10, 0.88, 0.82);
-    vec3 violetWarp = vec3(0.48, 0.26, 0.96);
-    vec3 coreWhite = vec3(0.85, 0.96, 1.0);
-    vec3 col = mix(violetWarp, cyanWarp, s2) * (s1 * 0.75 + s2 * 0.95);
-    col += coreWhite * s3 * 1.25;
-
-    float alpha = clamp((s1 * 0.45 + s2 * 0.55 + s3 * 0.65) * env * uIntensity, 0.0, 0.95);
-    gl_FragColor = vec4(col * uIntensity, alpha);
+    float alpha = smoothstep(0.18, 0.65, flame + fres * 0.45) * uAlpha;
+    gl_FragColor = vec4(col * (1.25 + uHeat * 1.1), alpha);
   }
 `;
+
+const SHOCK_RING_FRAG = /* glsl */ `
+  precision highp float;
+  uniform float uAlpha;
+  uniform vec3 uColorInner;
+  uniform vec3 uColorOuter;
+  varying vec3 vPos;
+
+  void main() {
+    float r = length(vPos.xy);
+    float edge = smoothstep(0.38, 0.72, r) * (1.0 - smoothstep(0.84, 1.0, r));
+    vec3 col = mix(uColorInner, uColorOuter, smoothstep(0.45, 0.95, r));
+    gl_FragColor = vec4(col * 1.65, edge * uAlpha);
+  }
+`;
+
+function createFragmentGeometry() {
+  const geo = new THREE.DodecahedronGeometry(1, 1);
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const bump =
+      0.7 +
+      0.3 * Math.sin(v.x * 4.5 + v.y * 2.9) +
+      0.18 * Math.cos(v.z * 3.8 - v.x * 2.3);
+    v.multiplyScalar(bump);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
 
 function computeSectionMids(scroller, rowRefs) {
   const scrollerRect = scroller.getBoundingClientRect();
@@ -185,59 +220,6 @@ function createGlowTexture() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
-}
-
-function createNebulaCloudTexture() {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    // Multi-lobe painterly cloud alpha mask so nebulae look wispy and organic
-    const puffs = [
-      [0.5, 0.5, 0.48, 0.55],
-      [0.36, 0.42, 0.32, 0.42],
-      [0.64, 0.56, 0.34, 0.38],
-      [0.48, 0.65, 0.28, 0.35],
-    ];
-    puffs.forEach(([cx, cy, r, a]) => {
-      const grad = ctx.createRadialGradient(
-        cx * size,
-        cy * size,
-        0,
-        cx * size,
-        cy * size,
-        r * size
-      );
-      grad.addColorStop(0, `rgba(255, 255, 255, ${a})`);
-      grad.addColorStop(0.45, `rgba(255, 255, 255, ${a * 0.42})`);
-      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, size, size);
-    });
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createAsteroidGeometry() {
-  const geo = new THREE.DodecahedronGeometry(1, 1);
-  const pos = geo.attributes.position;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    // Deterministic bumpy faceted asteroid relief using vertex coords
-    const bump =
-      0.78 +
-      0.22 * Math.sin(v.x * 3.7 + v.y * 2.3) +
-      0.14 * Math.cos(v.z * 4.1 - v.x * 1.9);
-    v.multiplyScalar(bump);
-    pos.setXYZ(i, v.x, v.y, v.z);
-  }
-  geo.computeVertexNormals();
-  return geo;
 }
 
 function createBackdropGlow(parent, radius, colorHex, glowTexture, spriteScale = 2.35, opacity = 0.11) {
@@ -342,6 +324,7 @@ export default function SolarSystemCanvas({
   scrollContainerRef,
   rowRefs,
   hasEntered,
+  entryPhase,
   onSelectSection,
   onActiveSectionChange,
 }) {
@@ -351,6 +334,7 @@ export default function SolarSystemCanvas({
   const callbacksRef = useRef({ onSelectSection, onActiveSectionChange });
   const enteredRef = useRef(Boolean(hasEntered));
   const entryStartMsRef = useRef(0);
+  const forceReadyRef = useRef(entryPhase === 'ready');
   const startModelLoadRef = useRef(null);
 
   useEffect(() => {
@@ -358,6 +342,7 @@ export default function SolarSystemCanvas({
   }, [onSelectSection, onActiveSectionChange]);
 
   useEffect(() => {
+    forceReadyRef.current = entryPhase === 'ready';
     if (hasEntered) {
       if (!enteredRef.current || entryStartMsRef.current === 0) {
         entryStartMsRef.current = performance.now();
@@ -365,7 +350,7 @@ export default function SolarSystemCanvas({
       enteredRef.current = true;
       startModelLoadRef.current?.();
     }
-  }, [hasEntered]);
+  }, [hasEntered, entryPhase]);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -375,7 +360,6 @@ export default function SolarSystemCanvas({
     let renderer;
     let envRT = null;
     let glowTexture = null;
-    let nebulaTexture = null;
     let running = true;
     let rafId = 0;
     let settleTimer = null;
@@ -416,7 +400,6 @@ export default function SolarSystemCanvas({
       pmrem.dispose();
 
       glowTexture = createGlowTexture();
-      nebulaTexture = createNebulaCloudTexture();
       const glowSprites = [];
 
       // Even wrap lighting: full crater/continent/band clarity with soft natural limb depth
@@ -453,193 +436,287 @@ export default function SolarSystemCanvas({
       let modelsStarted = false;
 
       // =========================================================================
-      // CINEMATIC HYPERSPACE SPACE-ENTRY RIG (Camera-local tunnel + world travel)
+      // 5-SECOND EARTH + MARS KINETIC HIT-AND-SMASH INCURSION RIG (CAMERA-LOCAL)
       // =========================================================================
-      const tunnelRig = new THREE.Group();
-      tunnelRig.visible = !still;
-      scene.add(tunnelRig);
+      const incursionRig = new THREE.Group();
+      incursionRig.visible = !still;
+      scene.add(incursionRig);
 
-      // 1. Volumetric GLSL Warp-Speed Hyperspace Tunnel Cylinder
-      const tunnelGeo = new THREE.CylinderGeometry(28, 12, 160, 48, 1, true);
-      tunnelGeo.rotateX(Math.PI / 2); // Align open tunnel along camera -Z axis
-      const tunnelUniforms = {
-        uTime: { value: 0 },
-        uIntensity: { value: 0 },
-      };
-      const tunnelMat = new THREE.ShaderMaterial({
-        vertexShader: HYPERSPACE_VERT,
-        fragmentShader: HYPERSPACE_FRAG,
-        uniforms: tunnelUniforms,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        side: THREE.BackSide,
-        depthWrite: false,
-      });
-      const tunnelMesh = new THREE.Mesh(tunnelGeo, tunnelMat);
-      tunnelMesh.position.z = -72;
-      tunnelMesh.frustumCulled = false;
-      tunnelRig.add(tunnelMesh);
+      const incRadius = small ? 2.05 : 2.8;
+      const incEarthMount = new THREE.Group();
+      const incEarthSpin = new THREE.Group();
+      incEarthMount.add(incEarthSpin);
+      incursionRig.add(incEarthMount);
 
-      // 2. Motion-Blurred Warp Star Streaks (radial high-speed light trails)
-      const streakCount = still ? 0 : small ? 220 : 420;
-      let streakLines = null;
-      let streakMat = null;
-      const streakSeeds = [];
-      if (streakCount > 0) {
-        const positions = new Float32Array(streakCount * 6);
-        const colors = new Float32Array(streakCount * 6);
-        const palette = [
-          new THREE.Color('#ffffff'),
-          new THREE.Color('#7cefe2'),
-          new THREE.Color('#60a5fa'),
-          new THREE.Color('#c4b5fd'),
-          new THREE.Color('#fde68a'),
-        ];
-        for (let s = 0; s < streakCount; s++) {
-          const a = Math.random() * Math.PI * 2;
-          const r = 2.8 + Math.pow(Math.random(), 0.72) * 32;
-          const z = -6 - Math.random() * 145;
-          streakSeeds.push({
-            x: Math.cos(a) * r,
-            y: Math.sin(a) * r,
-            z,
-            speed: 70 + Math.random() * 85,
-          });
-          const c = palette[s % palette.length];
-          colors.set([c.r, c.g, c.b, c.r * 0.08, c.g * 0.08, c.b * 0.08], s * 6);
-        }
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-        streakMat = new THREE.LineBasicMaterial({
-          vertexColors: true,
-          transparent: true,
-          opacity: 0.92,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        });
-        streakLines = new THREE.LineSegments(geo, streakMat);
-        streakLines.frustumCulled = false;
-        tunnelRig.add(streakLines);
+      const incMarsMount = new THREE.Group();
+      const incMarsSpin = new THREE.Group();
+      incMarsMount.add(incMarsSpin);
+      incursionRig.add(incMarsMount);
+
+      // Subtle standby globes replaced immediately once Earth & Mars GLTF/GLB load
+      const incEarthFallback = new THREE.Mesh(
+        new THREE.SphereGeometry(incRadius * 0.96, 32, 24),
+        new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.7 })
+      );
+      incEarthSpin.add(incEarthFallback);
+
+      const incMarsFallback = new THREE.Mesh(
+        new THREE.SphereGeometry(incRadius * 0.96, 32, 24),
+        new THREE.MeshStandardMaterial({ color: '#c2410c', roughness: 0.85 })
+      );
+      incMarsSpin.add(incMarsFallback);
+
+      if (!still) {
+        const earthSrc = items[3]?.modelSrc || '/models/planet_earth/scene.gltf';
+        const marsSrc = items[4]?.modelSrc || '/models/mars/Mars.glb';
+
+        loader.load(
+          earthSrc,
+          (gltf) => {
+            incEarthSpin.remove(incEarthFallback);
+            normalizeAndAttachModel(gltf, incEarthSpin, incRadius, {}, maxAnisotropy);
+          },
+          undefined,
+          () => {}
+        );
+        loader.load(
+          marsSrc,
+          (gltf) => {
+            incMarsSpin.remove(incMarsFallback);
+            normalizeAndAttachModel(gltf, incMarsSpin, incRadius, {}, maxAnisotropy);
+          },
+          undefined,
+          () => {}
+        );
       }
 
-      // 3. Deep Starfield Glowing Particles & Fine Cosmic Dust Motes
-      const particleCount = still ? 0 : small ? 220 : 420;
-      let dustPoints = null;
-      let dustMat = null;
-      const dustSeeds = [];
-      if (particleCount > 0) {
-        const dPos = new Float32Array(particleCount * 3);
-        const dCol = new Float32Array(particleCount * 3);
-        const sparkPalette = [
-          new THREE.Color('#ffffff'),
-          new THREE.Color('#9ef8ec'),
-          new THREE.Color('#bfdbfe'),
-          new THREE.Color('#f5d0fe'),
-          new THREE.Color('#fef08a'),
+      // Fiery impact PointLight illuminating both Earth and Mars crusts on smash
+      const smashFireLight = new THREE.PointLight('#ff7b1c', 0, 48, 1.5);
+      smashFireLight.position.set(0, 0, -14);
+      incursionRig.add(smashFireLight);
+
+      // Volumetric Fireball Plume (inner white-gold core + outer billowing flame shell)
+      const fireGeo = new THREE.SphereGeometry(1, 36, 28);
+      const fireCoreUniforms = {
+        uTime: { value: 0 },
+        uAlpha: { value: 0 },
+        uHeat: { value: 1 },
+      };
+      const fireCoreMat = new THREE.ShaderMaterial({
+        vertexShader: FIRE_BURST_VERT,
+        fragmentShader: FIRE_BURST_FRAG,
+        uniforms: fireCoreUniforms,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const fireCoreMesh = new THREE.Mesh(fireGeo, fireCoreMat);
+      fireCoreMesh.position.set(0, 0, -14);
+      fireCoreMesh.frustumCulled = false;
+      incursionRig.add(fireCoreMesh);
+
+      const fireOuterUniforms = {
+        uTime: { value: 0 },
+        uAlpha: { value: 0 },
+        uHeat: { value: 0.45 },
+      };
+      const fireOuterMat = new THREE.ShaderMaterial({
+        vertexShader: FIRE_BURST_VERT,
+        fragmentShader: FIRE_BURST_FRAG,
+        uniforms: fireOuterUniforms,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const fireOuterMesh = new THREE.Mesh(fireGeo, fireOuterMat);
+      fireOuterMesh.position.set(0, 0, -14);
+      fireOuterMesh.frustumCulled = false;
+      incursionRig.add(fireOuterMesh);
+
+      // Twin Supersonic Fire & Plasma Shockwave Rings
+      const shockRingGeo = new THREE.RingGeometry(0.38, 1.0, 96, 1);
+      const shockMatA = new THREE.ShaderMaterial({
+        vertexShader: FIRE_BURST_VERT,
+        fragmentShader: SHOCK_RING_FRAG,
+        uniforms: {
+          uAlpha: { value: 0 },
+          uColorInner: { value: new THREE.Color('#fff5cc') },
+          uColorOuter: { value: new THREE.Color('#ff5500') },
+        },
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const shockRingA = new THREE.Mesh(shockRingGeo, shockMatA);
+      shockRingA.position.set(0, 0, -14);
+      shockRingA.rotation.set(-0.44, 0.32, 0.2);
+      shockRingA.frustumCulled = false;
+      incursionRig.add(shockRingA);
+
+      const shockMatB = new THREE.ShaderMaterial({
+        vertexShader: FIRE_BURST_VERT,
+        fragmentShader: SHOCK_RING_FRAG,
+        uniforms: {
+          uAlpha: { value: 0 },
+          uColorInner: { value: new THREE.Color('#e0f2fe') },
+          uColorOuter: { value: new THREE.Color('#fb923c') },
+        },
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const shockRingB = new THREE.Mesh(shockRingGeo, shockMatB);
+      shockRingB.position.set(0, 0, -14);
+      shockRingB.rotation.set(0.5, -0.28, -0.36);
+      shockRingB.frustumCulled = false;
+      incursionRig.add(shockRingB);
+
+      // 3D Smashed Crust Chunks & Molten Fragments (Earth rock, Mars regolith & glowing lava)
+      const debrisCount = still ? 0 : small ? 64 : 140;
+      let debrisMesh = null;
+      const debrisSeeds = [];
+      const dummyObj = new THREE.Object3D();
+      if (debrisCount > 0) {
+        const debGeo = createFragmentGeometry();
+        const debMat = new THREE.MeshStandardMaterial({
+          color: '#ffffff',
+          emissive: '#9a3412',
+          emissiveIntensity: 1.15,
+          roughness: 0.78,
+          metalness: 0.15,
+          transparent: true,
+          opacity: 0,
+        });
+        debrisMesh = new THREE.InstancedMesh(debGeo, debMat, debrisCount);
+        debrisMesh.frustumCulled = false;
+        const fragPalette = [
+          new THREE.Color('#fb923c'), // glowing magma chunk
+          new THREE.Color('#dc4c24'), // Mars rust boulder
+          new THREE.Color('#3b82f6'), // splashed Earth crust/water shard
+          new THREE.Color('#57534e'), // charred basalt fragment
+          new THREE.Color('#facc15'), // white-hot core shard
         ];
-        for (let s = 0; s < particleCount; s++) {
-          const a = Math.random() * Math.PI * 2;
-          const r = 1.8 + Math.pow(Math.random(), 0.78) * 28;
-          const x = Math.cos(a) * r;
-          const y = Math.sin(a) * r;
-          const z = -2 - Math.random() * 120;
-          dustSeeds.push({ x, y, z, speed: 42 + Math.random() * 58 });
-          dPos.set([x, y, z], s * 3);
-          const c = sparkPalette[s % sparkPalette.length];
-          const b = 0.45 + Math.random() * 0.55;
-          dCol.set([c.r * b, c.g * b, c.b * b], s * 3);
+        for (let k = 0; k < debrisCount; k++) {
+          // Bias smash fragments outward radially + perpendicular splash plane + toward camera
+          const isSplashBand = k % 3 === 0;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = isSplashBand
+            ? Math.PI / 2 + (Math.random() - 0.5) * 0.48
+            : Math.acos(2 * Math.random() - 1);
+          const spd = 14 + Math.random() * 30;
+          debrisSeeds.push({
+            vx: Math.sin(phi) * Math.cos(theta) * spd * (isSplashBand ? 0.55 : 1.0),
+            vy: Math.sin(phi) * Math.sin(theta) * spd * (isSplashBand ? 1.25 : 1.0),
+            vz: (Math.cos(phi) * 0.65 + 0.52) * spd,
+            scale: 0.14 + Math.pow(Math.random(), 1.65) * 0.52,
+            vrx: (Math.random() - 0.5) * 8.5,
+            vry: (Math.random() - 0.5) * 8.5,
+          });
+          dummyObj.position.set(0, 0, -14);
+          dummyObj.scale.setScalar(0.01);
+          dummyObj.updateMatrix();
+          debrisMesh.setMatrixAt(k, dummyObj.matrix);
+          debrisMesh.setColorAt(k, fragPalette[k % fragPalette.length]);
         }
-        const dGeo = new THREE.BufferGeometry();
-        dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
-        dGeo.setAttribute('color', new THREE.BufferAttribute(dCol, 3));
-        dustMat = new THREE.PointsMaterial({
+        debrisMesh.instanceMatrix.needsUpdate = true;
+        if (debrisMesh.instanceColor) debrisMesh.instanceColor.needsUpdate = true;
+        incursionRig.add(debrisMesh);
+      }
+
+      // High-Velocity Impact SPLASH Particles (perpendicular splash jet of ocean vapor, fire & dust)
+      const splashCount = still ? 0 : small ? 260 : 580;
+      let splashPoints = null;
+      let splashMat = null;
+      const splashSeeds = [];
+      if (splashCount > 0) {
+        const sPos = new Float32Array(splashCount * 3);
+        const sCol = new Float32Array(splashCount * 3);
+        const splashPalette = [
+          new THREE.Color('#38bdf8'), // ocean vapor blue splash
+          new THREE.Color('#ffffff'), // steam & shock flash
+          new THREE.Color('#fb923c'), // molten fire splash
+          new THREE.Color('#facc15'), // golden plasma
+          new THREE.Color('#f87171'), // crimson ember
+        ];
+        for (let s = 0; s < splashCount; s++) {
+          // Erupt strongly out of the collision seam along radial splash cone
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 11 + Math.pow(Math.random(), 0.72) * 32;
+          const fwdBias = (Math.random() - 0.18) * 18;
+          const tiltSpread = (Math.random() - 0.5) * 7.5;
+          splashSeeds.push({
+            vx: tiltSpread + Math.cos(ang) * spd * 0.42,
+            vy: Math.sin(ang) * spd * 1.15,
+            vz: Math.cos(ang) * spd * 0.75 + fwdBias,
+          });
+          sPos.set([0, 0, -14], s * 3);
+          const c = splashPalette[s % splashPalette.length];
+          sCol.set([c.r, c.g, c.b], s * 3);
+        }
+        const sGeo = new THREE.BufferGeometry();
+        sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+        sGeo.setAttribute('color', new THREE.BufferAttribute(sCol, 3));
+        splashMat = new THREE.PointsMaterial({
           map: glowTexture,
-          size: small ? 0.55 : 0.7,
+          size: small ? 0.68 : 0.92,
           sizeAttenuation: true,
           vertexColors: true,
           transparent: true,
-          opacity: 0.88,
+          opacity: 0,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         });
-        dustPoints = new THREE.Points(dGeo, dustMat);
-        dustPoints.frustumCulled = false;
-        tunnelRig.add(dustPoints);
+        splashPoints = new THREE.Points(sGeo, splashMat);
+        splashPoints.frustumCulled = false;
+        incursionRig.add(splashPoints);
       }
 
-      // 4. Colorful Nebula Clouds racing past the flanks along the approach corridor
-      const nebulaSprites = [];
-      if (!still) {
-        const nebulaColors = ['#06b6d4', '#8b5cf6', '#ec4899', '#3b82f6', '#f59e0b'];
-        const cloudCount = small ? 10 : 18;
-        for (let n = 0; n < cloudCount; n++) {
-          const a = (n / cloudCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
-          const rad = 11 + Math.random() * 16;
-          const z = -14 - (n / cloudCount) * 145;
-          const baseScale = 22 + Math.random() * 16;
-          const spMat = new THREE.SpriteMaterial({
-            map: nebulaTexture,
-            color: new THREE.Color(nebulaColors[n % nebulaColors.length]),
-            transparent: true,
-            opacity: 0.34,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
+      // Roaring Fire Embers & Sparks exploding radially across camera
+      const emberCount = still ? 0 : small ? 360 : 800;
+      let emberSparks = null;
+      let emberMat = null;
+      const emberSeeds = [];
+      if (emberCount > 0) {
+        const ePos = new Float32Array(emberCount * 3);
+        const eCol = new Float32Array(emberCount * 3);
+        const ePalette = [
+          new THREE.Color('#fffbeb'),
+          new THREE.Color('#fbbf24'),
+          new THREE.Color('#ff6a00'),
+          new THREE.Color('#ef4444'),
+          new THREE.Color('#38bdf8'),
+        ];
+        for (let s = 0; s < emberCount; s++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const spd = 10 + Math.pow(Math.random(), 0.65) * 38;
+          emberSeeds.push({
+            vx: Math.sin(phi) * Math.cos(theta) * spd,
+            vy: Math.sin(phi) * Math.sin(theta) * spd,
+            vz: (Math.cos(phi) * 0.72 + 0.5) * spd,
           });
-          const sp = new THREE.Sprite(spMat);
-          sp.position.set(Math.cos(a) * rad, Math.sin(a) * rad, z);
-          sp.scale.set(baseScale * 1.35, baseScale, 1);
-          tunnelRig.add(sp);
-          nebulaSprites.push({
-            sprite: sp,
-            baseOpacity: 0.24 + Math.random() * 0.16,
-            speed: 36 + Math.random() * 18,
-            rad,
-            angle: a,
-          });
+          ePos.set([0, 0, -14], s * 3);
+          const c = ePalette[s % ePalette.length];
+          eCol.set([c.r, c.g, c.b], s * 3);
         }
-      }
-
-      // 5. Floating Rocky Asteroids (InstancedMesh tumbling past the left/right periphery)
-      const asteroidCount = still ? 0 : small ? 24 : 48;
-      let asteroidMesh = null;
-      const asteroidSeeds = [];
-      const dummyObj = new THREE.Object3D();
-      if (asteroidCount > 0) {
-        const astGeo = createAsteroidGeometry();
-        const astMat = new THREE.MeshStandardMaterial({
-          color: '#7c7872',
-          roughness: 0.88,
-          metalness: 0.15,
+        const eGeo = new THREE.BufferGeometry();
+        eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
+        eGeo.setAttribute('color', new THREE.BufferAttribute(eCol, 3));
+        emberMat = new THREE.PointsMaterial({
+          map: glowTexture,
+          size: small ? 0.52 : 0.74,
+          sizeAttenuation: true,
+          vertexColors: true,
           transparent: true,
-          opacity: 1,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
         });
-        asteroidMesh = new THREE.InstancedMesh(astGeo, astMat, asteroidCount);
-        asteroidMesh.frustumCulled = false;
-        for (let k = 0; k < asteroidCount; k++) {
-          const a = Math.random() * Math.PI * 2;
-          const rad = 5.4 + Math.random() * 17.5;
-          const z = -8 - Math.random() * 135;
-          const scale = 0.28 + Math.pow(Math.random(), 1.6) * 0.92;
-          asteroidSeeds.push({
-            x: Math.cos(a) * rad,
-            y: Math.sin(a) * rad,
-            z,
-            speed: 44 + Math.random() * 34,
-            scale,
-            rx: Math.random() * Math.PI,
-            ry: Math.random() * Math.PI,
-            rz: Math.random() * Math.PI,
-            vrx: (Math.random() - 0.5) * 2.4,
-            vry: (Math.random() - 0.5) * 2.4,
-          });
-          dummyObj.position.set(Math.cos(a) * rad, Math.sin(a) * rad, z);
-          dummyObj.scale.setScalar(scale);
-          dummyObj.updateMatrix();
-          asteroidMesh.setMatrixAt(k, dummyObj.matrix);
-        }
-        asteroidMesh.instanceMatrix.needsUpdate = true;
-        tunnelRig.add(asteroidMesh);
+        emberSparks = new THREE.Points(eGeo, emberMat);
+        emberSparks.frustumCulled = false;
+        incursionRig.add(emberSparks);
       }
 
       // =========================================================================
@@ -748,7 +825,7 @@ export default function SolarSystemCanvas({
                   normalizeAndAttachModel(gltf, moonSpinGroup, cfg.r * 0.94, {}, maxAnisotropy);
                 },
                 undefined,
-                () => {}
+                () => { }
               );
             });
           }
@@ -878,7 +955,7 @@ export default function SolarSystemCanvas({
                   }
                 },
                 undefined,
-                () => {}
+                () => { }
               );
             });
           }
@@ -1062,10 +1139,9 @@ export default function SolarSystemCanvas({
       window.addEventListener('pointermove', handlePointerMove, { passive: true });
       window.addEventListener('click', handleClick);
 
-      // Deep-space hyperspace start point curving rapidly into the sunlit Solar System
       const entryStart = keyframes[0]
-        ? keyframes[0].pos.clone().add(new THREE.Vector3(24, 30, 128))
-        : new THREE.Vector3(24, 36, 145);
+        ? keyframes[0].pos.clone().add(new THREE.Vector3(24, 30, 125))
+        : new THREE.Vector3(24, 36, 140);
       const entryMid = keyframes[0]
         ? keyframes[0].pos.clone().add(new THREE.Vector3(10, 9, 36))
         : new THREE.Vector3(10, 14, 52);
@@ -1077,13 +1153,13 @@ export default function SolarSystemCanvas({
         ? (keyframes[0]?.look.clone() || new THREE.Vector3())
         : entryLookStart.clone();
       if (!still) {
-        camera.fov = activeBaseFov + 14;
+        camera.fov = activeBaseFov + 8;
         camera.updateProjectionMatrix();
       }
 
       const clock = new THREE.Clock();
       let lastReportedIdx = -1;
-      const entryDurSec = 3.2;
+      const entryDurSec = 5.0;
       const tmpWorld = new THREE.Vector3();
       const tmpAway = new THREE.Vector3();
 
@@ -1091,35 +1167,52 @@ export default function SolarSystemCanvas({
         if (!running) return;
         rafId = requestAnimationFrame(tick);
 
-        const dt = Math.min(clock.getDelta(), 0.05);
         const elapsed = still ? 0 : clock.elapsedTime;
+        clock.getDelta();
         const entryElapsed = enteredRef.current
           ? (performance.now() - entryStartMsRef.current) / 1000
           : 0;
-        const entryRaw = still ? 1 : enteredRef.current ? Math.min(1, entryElapsed / entryDurSec) : 0;
+        const entryRaw =
+          still || forceReadyRef.current
+            ? 1
+            : enteredRef.current
+              ? Math.min(1, entryElapsed / entryDurSec)
+              : 0;
 
-        // Smooth acceleration into peak warp, then graceful orbital braking into the Solar System
+        // 5-second Earth + Mars Hit & Smash -> Fire/Splash Burst -> Portfolio Entry
+        // Phase 1 (0.00..0.47 = 0.00..2.35s): Earth & Mars race head-on surface-to-surface
+        // Phase 2 (0.47..0.60 = 2.35..3.00s): Hard kinetic hit, crunch recoil & shatter
+        // Phase 3 (0.47..0.88 = 2.35..4.40s): Fireball, perpendicular splash jet, shards & sparks
+        // Phase 4 (0.72..1.00 = 3.60..5.00s): Clear embers & enter Hero Sun + Portfolio
+        const impactAt = 0.47;
+        const approachT = Math.min(1, entryRaw / impactAt);
+        const impactT = Math.max(0, entryRaw - impactAt) / (1 - impactAt);
         const travelEase =
           entryRaw < 0.5
             ? 4 * entryRaw * entryRaw * entryRaw
             : 1 - Math.pow(-2 * entryRaw + 2, 3) / 2;
 
-        // Warp-speed bell curve peaking around t=0.35..0.55 and dissolving cleanly by t=0.82
-        const warpBell =
-          still || !enteredRef.current || entryRaw >= 0.88
+        const postWarpBell =
+          still || !enteredRef.current || entryRaw < impactAt || entryRaw >= 0.94
             ? 0
-            : Math.sin(Math.min(1, entryRaw / 0.88) * Math.PI);
-        const warpPower = Math.pow(warpBell, 1.2);
+            : Math.sin(Math.min(1, (entryRaw - impactAt) / (0.94 - impactAt)) * Math.PI);
+        const smashKick =
+          still || !enteredRef.current || entryRaw < impactAt
+            ? 0
+            : Math.exp(-impactT * 4.8) * Math.min(1, (entryRaw - impactAt) * 24);
 
         if (!still) {
-          const targetFov = activeBaseFov + (1 - travelEase) * 8 + warpPower * (small ? 28 : 36);
+          const targetFov =
+            entryRaw < impactAt
+              ? activeBaseFov + 8 - approachT * 6
+              : activeBaseFov + (1 - impactT) * 5 + smashKick * (small ? 18 : 24) + postWarpBell * 9;
           if (Math.abs(camera.fov - targetFov) > 0.04) {
             camera.fov = targetFov;
             camera.updateProjectionMatrix();
           }
         }
 
-        mixers.forEach((m) => m.update(dt));
+        mixers.forEach((m) => m.update(0.016));
 
         if (sectionMids.length === 0 || (enteredRef.current && entryElapsed < 0.6)) {
           sectionMids = computeSectionMids(scroller, rowRefs);
@@ -1169,19 +1262,21 @@ export default function SolarSystemCanvas({
               .multiplyScalar(omt * omt)
               .addScaledVector(entryMid, 2 * omt * travelEase)
               .addScaledVector(to, travelEase * travelEase);
-            const diveLook = entryLookStart.clone().lerp(kA.look.clone().lerp(kB.look, f), travelEase);
+            const diveLook = entryLookStart
+              .clone()
+              .lerp(kA.look.clone().lerp(kB.look, f), travelEase);
             camPos.copy(bezierPos);
             camLook.copy(diveLook);
 
-            // Subtle warp turbulence shake tapering to zero as the ship emerges into calm orbit
-            const turb = warpPower * 0.085;
+            // Hard kinetic collision jolt at moment of impact, decaying cleanly
+            const shake = smashKick * 0.56 + postWarpBell * 0.05;
             camera.position.set(
-              camPos.x + Math.sin(elapsed * 43.0) * turb,
-              camPos.y + Math.cos(elapsed * 37.0) * turb,
+              camPos.x + Math.sin(elapsed * 58.0) * shake,
+              camPos.y + Math.cos(elapsed * 51.0) * shake,
               camPos.z
             );
             camera.lookAt(camLook);
-            camera.rotateZ(Math.sin(travelEase * Math.PI) * 0.055);
+            camera.rotateZ(Math.sin(travelEase * Math.PI) * 0.045 + smashKick * 0.07);
           } else {
             const lerpFactor = still ? 1 : 0.065;
             camPos.lerp(to, lerpFactor);
@@ -1216,84 +1311,146 @@ export default function SolarSystemCanvas({
           rimLight.target.position.copy(camLook);
         }
 
-        // Update 3D Hyperspace Tunnel, Star Streaks, Particles, Nebula Clouds, and Asteroids
-        if (!still && enteredRef.current && entryRaw < 0.94) {
-          const rigFade = 1 - Math.pow(Math.max(0, (entryRaw - 0.68) / 0.26), 2);
-          const speedBoost = 0.45 + warpPower * 2.15;
+        // Update 5s Earth vs Mars Kinetic Smash + Fire + Splash Rig
+        if (!still && enteredRef.current && entryRaw < 0.96) {
+          const rigFade = 1 - Math.pow(Math.max(0, (entryRaw - 0.72) / 0.24), 2);
+          incursionRig.visible = rigFade > 0.01;
+          incursionRig.position.copy(camera.position);
+          incursionRig.quaternion.copy(camera.quaternion);
 
-          tunnelRig.visible = rigFade > 0.01;
-          tunnelRig.position.copy(camera.position);
-          tunnelRig.quaternion.copy(camera.quaternion);
+          const startSpreadX = small ? 11.2 : 18.5;
+          const startSpreadY = small ? 2.4 : 4.1;
+          const zFocus = -14;
+          const contactHalfSpan = incRadius * 0.9; // Surface-to-surface crust contact (NOT passing through!)
+          const shatterDur = 0.13; // 0.47 .. 0.60 recoil crunch & shatter window
 
-          tunnelUniforms.uTime.value = elapsed;
-          tunnelUniforms.uIntensity.value = Math.min(1, warpPower * 1.15) * rigFade;
+          if (entryRaw < impactAt) {
+            const pEase = Math.pow(approachT, 1.55);
+            const currX = startSpreadX * (1 - pEase) + contactHalfSpan * pEase;
+            const currY = startSpreadY * (1 - pEase);
+            const currZ = -32 + pEase * (zFocus + 32);
 
-          if (streakLines && streakMat) {
-            const posAttr = streakLines.geometry.getAttribute('position');
-            const streakLen = 0.8 + warpPower * 38;
-            for (let s = 0; s < streakSeeds.length; s++) {
-              const seed = streakSeeds[s];
-              seed.z += seed.speed * dt * speedBoost;
-              if (seed.z > 6) seed.z = -145 - Math.random() * 15;
-              const i6 = s * 6;
-              posAttr.array[i6] = seed.x;
-              posAttr.array[i6 + 1] = seed.y;
-              posAttr.array[i6 + 2] = seed.z;
-              posAttr.array[i6 + 3] = seed.x;
-              posAttr.array[i6 + 4] = seed.y;
-              posAttr.array[i6 + 5] = seed.z - streakLen;
-            }
-            posAttr.needsUpdate = true;
-            streakMat.opacity = (0.35 + warpPower * 0.65) * rigFade;
+            incEarthMount.visible = true;
+            incMarsMount.visible = true;
+            incEarthMount.position.set(-currX, currY, currZ);
+            incMarsMount.position.set(currX, -currY, currZ);
+            incEarthMount.rotation.set(0, 0, 0);
+            incMarsMount.rotation.set(0, 0, 0);
+            incEarthMount.scale.setScalar(1);
+            incMarsMount.scale.setScalar(1);
+            incEarthSpin.rotation.y = elapsed * 1.45;
+            incMarsSpin.rotation.y = -elapsed * 1.6;
+            smashFireLight.intensity = 0;
+          } else if (entryRaw < impactAt + shatterDur) {
+            // Hard kinetic SMASH: both planets collide surface-to-surface, recoil back slightly & fracture!
+            const sFrac = (entryRaw - impactAt) / shatterDur; // 0 -> 1
+            const recoilOut = Math.sin(sFrac * Math.PI * 0.75) * incRadius * 0.48;
+            const jitterX = Math.sin(elapsed * 95) * 0.16 * (1 - sFrac);
+            const jitterY = Math.cos(elapsed * 82) * 0.16 * (1 - sFrac);
+            const shatterScale = Math.max(0.01, 1 - Math.pow(sFrac, 2.2));
+
+            incEarthMount.visible = shatterScale > 0.04;
+            incMarsMount.visible = shatterScale > 0.04;
+            incEarthMount.position.set(-(contactHalfSpan + recoilOut) + jitterX, jitterY, zFocus);
+            incMarsMount.position.set(contactHalfSpan + recoilOut - jitterX, -jitterY, zFocus);
+            // Impact torque tilts crusts away violently during breakup
+            incEarthMount.rotation.set(sFrac * 0.45, -sFrac * 0.55, sFrac * 0.35);
+            incMarsMount.rotation.set(-sFrac * 0.45, sFrac * 0.55, -sFrac * 0.35);
+            incEarthMount.scale.setScalar(shatterScale);
+            incMarsMount.scale.setScalar(shatterScale);
+          } else {
+            incEarthMount.visible = false;
+            incMarsMount.visible = false;
           }
 
-          if (dustPoints && dustMat) {
-            const dAttr = dustPoints.geometry.getAttribute('position');
-            for (let s = 0; s < dustSeeds.length; s++) {
-              const seed = dustSeeds[s];
-              seed.z += seed.speed * dt * speedBoost;
-              if (seed.z > 6) seed.z = -120 - Math.random() * 12;
-              dAttr.setXYZ(s, seed.x, seed.y, seed.z);
-            }
-            dAttr.needsUpdate = true;
-            dustMat.opacity = 0.88 * rigFade;
-          }
+          if (entryRaw >= impactAt) {
+            const postSec = entryElapsed - impactAt * entryDurSec;
+            const fireEnv = Math.max(0, 1 - impactT / 0.68);
+            const splashEnv = Math.max(0, 1 - impactT / 0.85);
 
-          nebulaSprites.forEach((nObj) => {
-            const sp = nObj.sprite;
-            sp.position.z += nObj.speed * dt * (0.65 + warpPower * 1.3);
-            if (sp.position.z > 8) sp.position.z = -155 - Math.random() * 15;
-            // Fade softly if very close to camera mouth so clouds never pop
-            const nearFade = Math.min(1, Math.max(0, (-sp.position.z - 2) / 14));
-            sp.material.opacity = nObj.baseOpacity * nearFade * rigFade * (0.65 + warpPower * 0.55);
-          });
+            smashFireLight.intensity = Math.pow(fireEnv, 1.3) * 95;
 
-          if (asteroidMesh) {
-            asteroidMesh.material.opacity = rigFade;
-            for (let k = 0; k < asteroidSeeds.length; k++) {
-              const ast = asteroidSeeds[k];
-              ast.z += ast.speed * dt * speedBoost;
-              ast.rx += ast.vrx * dt;
-              ast.ry += ast.vry * dt;
-              if (ast.z > 8) ast.z = -140 - Math.random() * 15;
-              dummyObj.position.set(ast.x, ast.y, ast.z);
-              dummyObj.rotation.set(ast.rx, ast.ry, ast.rz);
-              dummyObj.scale.setScalar(ast.scale * (0.75 + rigFade * 0.25));
-              dummyObj.updateMatrix();
-              asteroidMesh.setMatrixAt(k, dummyObj.matrix);
+            // Inner white-gold fire core + outer billowing flame sphere
+            fireCoreMesh.visible = fireEnv > 0.01;
+            fireCoreMesh.scale.setScalar(0.75 + Math.pow(impactT, 0.48) * 14.5);
+            fireCoreUniforms.uTime.value = elapsed;
+            fireCoreUniforms.uAlpha.value = Math.pow(fireEnv, 1.3);
+
+            fireOuterMesh.visible = fireEnv > 0.01;
+            fireOuterMesh.scale.setScalar(1.1 + Math.pow(impactT, 0.56) * 21.5);
+            fireOuterMesh.rotation.y = elapsed * 0.85;
+            fireOuterUniforms.uTime.value = elapsed + 1.4;
+            fireOuterUniforms.uAlpha.value = Math.pow(fireEnv, 1.65) * 0.82;
+
+            // Supersonic shockwave rings
+            const ringScale = 1.2 + Math.pow(impactT, 0.58) * 48.0;
+            const ringAlpha = Math.max(0, 1 - impactT / 0.78);
+            shockRingA.visible = ringAlpha > 0.01;
+            shockRingB.visible = ringAlpha > 0.01;
+            shockRingA.scale.setScalar(ringScale);
+            shockRingB.scale.setScalar(ringScale * 0.92);
+            shockMatA.uniforms.uAlpha.value = Math.pow(ringAlpha, 1.25) * 0.95;
+            shockMatB.uniforms.uAlpha.value = Math.pow(ringAlpha, 1.35) * 0.88;
+
+            // Smashed Earth/Mars rock & lava chunks blasting outward
+            if (debrisMesh) {
+              debrisMesh.visible = rigFade > 0.02;
+              debrisMesh.material.opacity = rigFade * Math.min(1, postSec * 6);
+              for (let k = 0; k < debrisSeeds.length; k++) {
+                const d = debrisSeeds[k];
+                dummyObj.position.set(d.vx * postSec, d.vy * postSec, zFocus + d.vz * postSec);
+                dummyObj.rotation.set(postSec * d.vrx, postSec * d.vry, 0);
+                dummyObj.scale.setScalar(d.scale * (0.55 + Math.min(1, postSec * 4) * 0.55));
+                dummyObj.updateMatrix();
+                debrisMesh.setMatrixAt(k, dummyObj.matrix);
+              }
+              debrisMesh.instanceMatrix.needsUpdate = true;
             }
-            asteroidMesh.instanceMatrix.needsUpdate = true;
+
+            // Perpendicular Contact Splash Jet (ocean steam, fire droplets & crust spray)
+            if (splashPoints && splashMat) {
+              splashPoints.visible = splashEnv > 0.02;
+              const sAttr = splashPoints.geometry.getAttribute('position');
+              for (let s = 0; s < splashSeeds.length; s++) {
+                const sp = splashSeeds[s];
+                sAttr.setXYZ(s, sp.vx * postSec, sp.vy * postSec, zFocus + sp.vz * postSec);
+              }
+              sAttr.needsUpdate = true;
+              splashMat.opacity = Math.pow(splashEnv, 1.1) * Math.min(1, postSec * 8);
+            }
+
+            // Blazing radial fire sparks & embers
+            if (emberSparks && emberMat) {
+              emberSparks.visible = rigFade > 0.02;
+              const eAttr = emberSparks.geometry.getAttribute('position');
+              for (let s = 0; s < emberSeeds.length; s++) {
+                const sp = emberSeeds[s];
+                eAttr.setXYZ(s, sp.vx * postSec, sp.vy * postSec, zFocus + sp.vz * postSec);
+              }
+              eAttr.needsUpdate = true;
+              emberMat.opacity = Math.pow(rigFade, 1.15) * Math.min(1, postSec * 8);
+            }
+          } else {
+            fireCoreMesh.visible = false;
+            fireOuterMesh.visible = false;
+            shockRingA.visible = false;
+            shockRingB.visible = false;
+            if (debrisMesh) debrisMesh.visible = false;
+            if (splashPoints) splashPoints.visible = false;
+            if (emberSparks) emberSparks.visible = false;
           }
         } else {
-          tunnelRig.visible = false;
+          incursionRig.visible = false;
         }
 
-        // Smooth planet emergence scale during entry finale (planets blossom into view cleanly)
-        const emergeT = still || !enteredRef.current ? 1 : Math.max(0, Math.min(1, (entryRaw - 0.55) / 0.45));
+        const emergeT =
+          still || !enteredRef.current ? 1 : Math.max(0, Math.min(1, (entryRaw - 0.7) / 0.3));
         const emergeScale = 0.25 + 0.75 * (1 - Math.pow(1 - emergeT, 3));
+        const showBodies = still || !enteredRef.current || entryRaw >= 0.68;
 
         const spinBase = elapsed * 0.14 + scrollTop * 0.00045;
         bodies.forEach((b, idx) => {
+          b.anchor.visible = showBodies;
           if (b.cfg.spinMode === 'rollX') {
             b.spinGroup.rotation.x = spinBase * b.cfg.spinMul * 0.8;
             b.spinGroup.rotation.y = Math.sin(elapsed * 0.55) * 0.16;
@@ -1305,7 +1462,6 @@ export default function SolarSystemCanvas({
           if (b.cfg.floatBob && !still) {
             b.anchor.position.y = Math.sin(elapsed * 1.4) * 0.35;
           }
-          // Sun emerges ahead, planets bloom right after
           const bodyScale = idx === 0 ? 0.55 + 0.45 * travelEase : emergeScale;
           b.anchor.scale.setScalar(bodyScale);
         });
@@ -1378,7 +1534,6 @@ export default function SolarSystemCanvas({
         });
         envRT?.dispose();
         glowTexture?.dispose();
-        nebulaTexture?.dispose();
         renderer.dispose();
         if (renderer.domElement.parentNode === mount) {
           mount.removeChild(renderer.domElement);
@@ -1387,7 +1542,6 @@ export default function SolarSystemCanvas({
     } catch {
       envRT?.dispose();
       glowTexture?.dispose();
-      nebulaTexture?.dispose();
       renderer.dispose();
       return undefined;
     }
