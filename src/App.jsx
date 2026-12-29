@@ -1474,6 +1474,7 @@ export default function App() {
     .loading-overlay.visible { opacity: 1; visibility: visible; pointer-events: auto; }
     .loading-stage {
       position: relative;
+      z-index: 2;
       width: min(92vw, 660px);
       display: flex;
       flex-direction: column;
@@ -1837,9 +1838,8 @@ export default function App() {
 
       {/* Deep-Space Solar-Orbit Loader */}
       <div
-        className={`loading-overlay${isLoading ? ' visible' : ''}${
-          entryPhase === 'entering' ? ' exiting' : ''
-        }`}
+        className={`loading-overlay${isLoading ? ' visible' : ''}${entryPhase === 'entering' ? ' exiting' : ''
+          }`}
       >
         <div className="loading-stage">
           <div className="loader-solar-emblem" aria-hidden="true">
