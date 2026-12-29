@@ -79,6 +79,8 @@ export default function App() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [entryPhase, setEntryPhase] = useState('loading'); // 'loading' | 'entering' | 'ready'
+  const [startSceneLoad, setStartSceneLoad] = useState(false);
+  const [sceneParseProgress, setSceneParseProgress] = useState(0);
   const [canSkipLoader, setCanSkipLoader] = useState(false);
   const [modelStates, setModelStates] = useState(() =>
     preloadItems.map((item) => ({
@@ -124,13 +126,13 @@ export default function App() {
     setEntryPhase('ready');
   }, []);
 
-  // Preload all 3D models silently behind the minimal animated name + single-line loader
+  // Preload all 3D models (network cache 0-65%, Three.js parse & GPU compile 65-100%) during loading screen
   useEffect(() => {
     let cancelled = false;
 
     const skipTimer = setTimeout(() => {
       if (!cancelled) setCanSkipLoader(true);
-    }, 3000);
+    }, 15000);
 
     (async () => {
       await preloadAllModels(preloadItems, (nextStates) => {
@@ -139,11 +141,9 @@ export default function App() {
         }
       });
 
-      if (cancelled) return;
-
-      setTimeout(() => {
-        if (!cancelled) triggerWorldEntry();
-      }, 250);
+      if (!cancelled) {
+        setStartSceneLoad(true);
+      }
     })();
 
     return () => {
@@ -151,7 +151,18 @@ export default function App() {
       clearTimeout(skipTimer);
       clearTimeout(entryTimerRef.current);
     };
-  }, [preloadItems, triggerWorldEntry]);
+  }, [preloadItems]);
+
+  const handleSceneModelsProgress = useCallback((ratio) => {
+    setSceneParseProgress(ratio);
+  }, []);
+
+  const handleSceneModelsReady = useCallback(() => {
+    setSceneParseProgress(1);
+    setTimeout(() => {
+      triggerWorldEntry();
+    }, 120);
+  }, [triggerWorldEntry]);
 
   // Interactive pointer spotlight glow across .glass-panel boxes (zero re-renders)
   useEffect(() => {
@@ -208,8 +219,9 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [achievementIndex, achievements.length, isMilestonePaused]);
 
-  const overallProgress =
+  const fetchProgress =
     modelStates.reduce((sum, m) => sum + (m.progress || 0), 0) / Math.max(1, modelStates.length);
+  const overallProgress = fetchProgress * 0.65 + sceneParseProgress * 0.35;
   const overallPct = Math.min(100, Math.round(overallProgress * 100));
 
   const styling = `
@@ -1929,6 +1941,9 @@ export default function App() {
             rowRefs={rowRefs}
             hasEntered={!isLoading}
             entryPhase={entryPhase}
+            startSceneLoad={startSceneLoad}
+            onSceneModelsProgress={handleSceneModelsProgress}
+            onSceneModelsReady={handleSceneModelsReady}
             onSelectSection={scrollToSection}
             onActiveSectionChange={setActiveIndex}
           />

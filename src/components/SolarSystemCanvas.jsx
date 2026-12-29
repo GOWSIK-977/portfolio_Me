@@ -325,21 +325,42 @@ export default function SolarSystemCanvas({
   rowRefs,
   hasEntered,
   entryPhase,
+  startSceneLoad = false,
+  onSceneModelsProgress,
+  onSceneModelsReady,
   onSelectSection,
   onActiveSectionChange,
 }) {
   const mountRef = useRef(null);
   const tipRef = useRef(null);
   const barRef = useRef(null);
-  const callbacksRef = useRef({ onSelectSection, onActiveSectionChange });
+  const callbacksRef = useRef({
+    onSelectSection,
+    onActiveSectionChange,
+    onSceneModelsProgress,
+    onSceneModelsReady,
+  });
   const enteredRef = useRef(Boolean(hasEntered));
+  const startSceneLoadRef = useRef(Boolean(startSceneLoad));
   const entryStartMsRef = useRef(0);
   const forceReadyRef = useRef(entryPhase === 'ready');
   const startModelLoadRef = useRef(null);
 
   useEffect(() => {
-    callbacksRef.current = { onSelectSection, onActiveSectionChange };
-  }, [onSelectSection, onActiveSectionChange]);
+    callbacksRef.current = {
+      onSelectSection,
+      onActiveSectionChange,
+      onSceneModelsProgress,
+      onSceneModelsReady,
+    };
+  }, [onSelectSection, onActiveSectionChange, onSceneModelsProgress, onSceneModelsReady]);
+
+  useEffect(() => {
+    startSceneLoadRef.current = Boolean(startSceneLoad);
+    if (startSceneLoad) {
+      startModelLoadRef.current?.();
+    }
+  }, [startSceneLoad]);
 
   useEffect(() => {
     forceReadyRef.current = entryPhase === 'ready';
@@ -373,6 +394,7 @@ export default function SolarSystemCanvas({
         powerPreference: 'high-performance',
       });
     } catch {
+      callbacksRef.current.onSceneModelsReady?.();
       return undefined;
     }
 
@@ -434,6 +456,51 @@ export default function SolarSystemCanvas({
       let uranusProcedural = null;
       const pendingModelLoads = [];
       let modelsStarted = false;
+      let totalModelTasks = 0;
+      let completedModelTasks = 0;
+
+      const queueModelLoad = (src, onLoaded) => {
+        if (!src) return;
+        totalModelTasks += 1;
+        pendingModelLoads.push(() => {
+          const finishTask = () => {
+            if (!running) return;
+            completedModelTasks += 1;
+            const ratio = totalModelTasks > 0 ? completedModelTasks / totalModelTasks : 1;
+            callbacksRef.current.onSceneModelsProgress?.(ratio);
+            if (completedModelTasks >= totalModelTasks) {
+              try {
+                // Pre-compile all shaders & upload textures while still behind loading screen
+                bodies.forEach((b) => {
+                  b.anchor.visible = true;
+                });
+                if (!still) {
+                  incursionRig.visible = true;
+                  incEarthMount.visible = true;
+                  incMarsMount.visible = true;
+                }
+                renderer.compile(scene, camera);
+              } catch {
+                // Ignore compile pre-warm errors cleanly
+              }
+              callbacksRef.current.onSceneModelsReady?.();
+            }
+          };
+
+          loader.load(
+            src,
+            (gltf) => {
+              if (!running) return;
+              onLoaded(gltf);
+              finishTask();
+            },
+            undefined,
+            () => {
+              finishTask();
+            }
+          );
+        });
+      };
 
       // =========================================================================
       // 5-SECOND EARTH + MARS KINETIC HIT-AND-SMASH INCURSION RIG (CAMERA-LOCAL)
@@ -470,24 +537,14 @@ export default function SolarSystemCanvas({
         const earthSrc = items[3]?.modelSrc || '/models/planet_earth/scene.gltf';
         const marsSrc = items[4]?.modelSrc || '/models/mars/Mars.glb';
 
-        loader.load(
-          earthSrc,
-          (gltf) => {
-            incEarthSpin.remove(incEarthFallback);
-            normalizeAndAttachModel(gltf, incEarthSpin, incRadius, {}, maxAnisotropy);
-          },
-          undefined,
-          () => {}
-        );
-        loader.load(
-          marsSrc,
-          (gltf) => {
-            incMarsSpin.remove(incMarsFallback);
-            normalizeAndAttachModel(gltf, incMarsSpin, incRadius, {}, maxAnisotropy);
-          },
-          undefined,
-          () => {}
-        );
+        queueModelLoad(earthSrc, (gltf) => {
+          incEarthSpin.remove(incEarthFallback);
+          normalizeAndAttachModel(gltf, incEarthSpin, incRadius, {}, maxAnisotropy);
+        });
+        queueModelLoad(marsSrc, (gltf) => {
+          incMarsSpin.remove(incMarsFallback);
+          normalizeAndAttachModel(gltf, incMarsSpin, incRadius, {}, maxAnisotropy);
+        });
       }
 
       // Fiery impact PointLight illuminating both Earth and Mars crusts on smash
@@ -817,16 +874,9 @@ export default function SolarSystemCanvas({
           hitMeshes.push(moonHit);
 
           if (moonModel?.modelSrc) {
-            pendingModelLoads.push(() => {
-              loader.load(
-                moonModel.modelSrc,
-                (gltf) => {
-                  moonSpinGroup.remove(moonPlaceholder);
-                  normalizeAndAttachModel(gltf, moonSpinGroup, cfg.r * 0.94, {}, maxAnisotropy);
-                },
-                undefined,
-                () => { }
-              );
+            queueModelLoad(moonModel.modelSrc, (gltf) => {
+              moonSpinGroup.remove(moonPlaceholder);
+              normalizeAndAttachModel(gltf, moonSpinGroup, cfg.r * 0.94, {}, maxAnisotropy);
             });
           }
 
@@ -942,21 +992,14 @@ export default function SolarSystemCanvas({
           hitMeshes.push(hitMesh);
 
           if (item.modelSrc) {
-            pendingModelLoads.push(() => {
-              loader.load(
-                item.modelSrc,
-                (gltf) => {
-                  spinGroup.remove(placeholder);
-                  normalizeAndAttachModel(gltf, spinGroup, cfg.r, cfg, maxAnisotropy);
-                  if (gltf.animations?.length) {
-                    const mixer = new THREE.AnimationMixer(gltf.scene);
-                    gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
-                    mixers.push(mixer);
-                  }
-                },
-                undefined,
-                () => { }
-              );
+            queueModelLoad(item.modelSrc, (gltf) => {
+              spinGroup.remove(placeholder);
+              normalizeAndAttachModel(gltf, spinGroup, cfg.r, cfg, maxAnisotropy);
+              if (gltf.animations?.length) {
+                const mixer = new THREE.AnimationMixer(gltf.scene);
+                gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
+                mixers.push(mixer);
+              }
             });
           }
 
@@ -967,10 +1010,14 @@ export default function SolarSystemCanvas({
       const triggerModelLoads = () => {
         if (modelsStarted) return;
         modelsStarted = true;
+        if (pendingModelLoads.length === 0) {
+          callbacksRef.current.onSceneModelsReady?.();
+          return;
+        }
         pendingModelLoads.forEach((fn) => fn());
       };
       startModelLoadRef.current = triggerModelLoads;
-      if (enteredRef.current) {
+      if (startSceneLoadRef.current || enteredRef.current) {
         triggerModelLoads();
       }
 
@@ -1543,6 +1590,7 @@ export default function SolarSystemCanvas({
       envRT?.dispose();
       glowTexture?.dispose();
       renderer.dispose();
+      callbacksRef.current.onSceneModelsReady?.();
       return undefined;
     }
   }, [items, moonModel, rowRefs, scrollContainerRef]);
